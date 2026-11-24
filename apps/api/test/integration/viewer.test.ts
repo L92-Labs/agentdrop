@@ -14,13 +14,44 @@ describe("viewer routes", () => {
     const html = await viewer.text();
     expect(html).toContain("view.png");
     expect(html).toContain("agentdrop");
-    expect(html).toContain("deleteArtifactAndGo");
-    expect(html).toContain(`data-artifact-id="${id}"`);
+    // No delete control for a visitor who cannot delete.
+    expect(html).not.toContain("data-artifact-id=");
+    expect(html).toContain(`<a class="btn btn-primary" href="http://localhost/r/${id}/view.png" download>download</a>`);
 
     const raw = await api(`/r/${id}/view.png`);
     expect(raw.status).toBe(200);
     expect(raw.headers.get("content-type")).toContain("image/png");
     expect((await raw.arrayBuffer()).byteLength).toBeGreaterThan(0);
+  });
+
+  it("offers delete on the viewer to the owning account only", async () => {
+    const { token } = await initDevice();
+    const { id } = await uploadArtifact(token, { filename: "owned.png" });
+
+    // Anonymous visitor and the device that uploaded: no delete control.
+    for (const headers of [{ Accept: "text/html" }, { Accept: "text/html", Authorization: `Bearer ${token}` }]) {
+      const html = await (await api(`/a/${id}`, { headers })).text();
+      expect(html).not.toContain("data-artifact-id=");
+      expect(html).not.toContain('onclick="deleteArtifactAndGo(');
+    }
+
+    // Link the device to an account; that account sees the control.
+    const start = await api("/api/v1/link/start", { method: "POST", token });
+    const { link_code } = (await start.json()) as { link_code: string };
+    const ownerJwt = await fakeAccessJwt("viewer-owner", "viewer-owner@test.com");
+    expect((await api(`/link/${link_code}`, { method: "POST", accessJwt: ownerJwt })).status).toBe(200);
+
+    const asOwner = await api(`/a/${id}`, { headers: { Accept: "text/html" }, accessJwt: ownerJwt });
+    expect(asOwner.status).toBe(200);
+    const html = await asOwner.text();
+    expect(html).toContain(`data-artifact-id="${id}"`);
+    expect(html).toContain("deleteArtifactAndGo(");
+
+    // A different signed-in account does not own the file.
+    const strangerJwt = await fakeAccessJwt("viewer-stranger", "viewer-stranger@test.com");
+    const asStranger = await api(`/a/${id}`, { headers: { Accept: "text/html" }, accessJwt: strangerJwt });
+    expect(asStranger.status).toBe(200);
+    expect(await asStranger.text()).not.toContain("data-artifact-id=");
   });
 
   it("returns 404 for unknown artifact", async () => {

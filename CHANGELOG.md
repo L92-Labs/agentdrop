@@ -4,6 +4,12 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+### Changed
+- Viewer: `download` is the primary action. The action bar stays in view while a long file scrolls.
+
+### Fixed
+- Viewer: the `delete` button is shown only to the account that owns the file. Other visitors saw it but could never use it.
+
 ## 1.0.1 (2026-11-20)
 
 ### Fixed

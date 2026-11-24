@@ -101,8 +101,8 @@ describe("ui", () => {
     expect(html).toContain('<a class="btn btn-ghost topbar-logout"');
   });
 
-  it("pageViewer includes artifact id for delete", () => {
-    const html = pageViewer({
+  it("pageViewer shows delete only when the viewer can delete", () => {
+    const opts = {
       id: "art_xyz",
       title: "t",
       filename: "f.png",
@@ -111,9 +111,15 @@ describe("ui", () => {
       rawUrl: "http://localhost/r/art_xyz/f.png",
       visibility: "public",
       expiresAt: new Date().toISOString(),
-    });
-    expect(html).toContain('data-artifact-id="art_xyz"');
-    expect(html).toContain("deleteArtifactAndGo");
+    };
+    const anonymous = pageViewer(opts);
+    expect(anonymous).not.toContain("data-artifact-id=");
+    expect(anonymous).not.toContain('onclick="deleteArtifactAndGo(');
+    expect(anonymous).not.toContain('class="btn btn-danger"');
+
+    const owner = pageViewer({ ...opts, canDelete: true });
+    expect(owner).toContain('data-artifact-id="art_xyz"');
+    expect(owner).toContain("onclick=\"deleteArtifactAndGo(this.dataset.artifactId, this, '/dashboard')\"");
   });
 
   const artifact = (over: Record<string, unknown> = {}) => ({
@@ -139,6 +145,28 @@ describe("ui", () => {
       expiresAt: new Date().toISOString(),
       ...extra,
     });
+
+  it("viewer offers one download control, primary and first in the action row", () => {
+    const kinds = [
+      "image/png",
+      "video/mp4",
+      "audio/mpeg",
+      "application/pdf",
+      "text/html",
+      "text/markdown",
+      "text/plain",
+      "application/json",
+      "application/octet-stream",
+    ];
+    for (const mime of kinds) {
+      const html = viewer(mime);
+      const row = html.slice(html.indexOf('<div class="viewer-actions">'), html.indexOf('<div class="viewer-stage'));
+      expect(html.match(/>download<\/a>/g) ?? [], mime).toHaveLength(1);
+      expect(row, mime).toMatch(
+        /^<div class="viewer-actions">\s*<a class="btn btn-primary" href="http:\/\/localhost\/r\/art_v\/f" download>download<\/a>/,
+      );
+    }
+  });
 
   it("dashboard card keeps secondary actions in a hidden manage panel", () => {
     const html = pageDashboard("u@test.com", [], [artifact()]);

@@ -29,6 +29,7 @@ ${BRAND.fontsUrl ? `@import url('${BRAND.fontsUrl}');` : ""}
   --mono: ${BRAND.fonts.mono};
   --container: 1040px;
   --gutter: 1.5rem;
+  --noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -40,6 +41,8 @@ body {
   min-height: 100dvh;
   max-width: 100%;
   overflow-x: hidden;
+  /* Same clipping, without making <body> a scroll container (that would disable position: sticky). */
+  overflow-x: clip;
   font-family: var(--font);
   font-size: 15px;
   line-height: 1.65;
@@ -55,7 +58,7 @@ body::before {
   pointer-events: none;
   z-index: 0;
   opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: var(--noise);
 }
 
 .shell { min-height: 100dvh; display: flex; flex-direction: column; position: relative; z-index: 1; min-width: 0; max-width: 100%; }
@@ -545,13 +548,33 @@ h1 {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
+/* Stays within reach while a long file scrolls. The negative margin and padding cancel out
+   in normal flow and leave space above the title once the bar is stuck. */
 .viewer-toolbar {
-  display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
   justify-content: space-between;
+  margin-top: -1rem;
   margin-bottom: 1.25rem;
-  padding-bottom: 1.25rem;
+  padding: 1rem 0 1.25rem;
   border-bottom: 1px solid var(--border-soft);
+  background: var(--bg);
 }
+/* A sticky bar paints a solid background, so it repeats the page grain (body::before) on top.
+   The toolbar is the sticky bar; the action row takes over on phones (see the phone block). */
+.viewer-toolbar::before,
+.viewer-actions::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: var(--noise);
+}
+.viewer-actions::before { content: none; }
 .viewer-title { flex: 1 1 20rem; min-width: 0; }
 .viewer-toolbar h1 {
   margin: 0;
@@ -734,9 +757,19 @@ pre.code code { font-family: inherit; }
   .card { padding: 1rem; }
   .stat-row { gap: 1.5rem; }
   .stat-value { font-size: 1.65rem; }
-  .viewer-toolbar { flex-direction: column; gap: 0.85rem; }
-  .viewer-title { flex: none; width: 100%; }
-  .viewer-actions { width: 100%; }
+  /* Phone: the title scrolls away and only the action row sticks. display: contents makes the
+     row a child of the page container, so it can stay stuck for the whole file. */
+  .viewer-toolbar { display: contents; }
+  .viewer-toolbar::before { content: none; }
+  .viewer-title { margin-bottom: 0.85rem; }
+  .viewer-actions {
+    position: sticky; top: 0; z-index: 5;
+    margin: 0 calc(var(--gutter) * -1) 1.25rem;
+    padding: 0.6rem var(--gutter);
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--bg);
+  }
+  .viewer-actions::before { content: ''; }
   .viewer-actions .btn { flex: 1 1 auto; padding: 0.5rem 0.75rem; }
   .viewer-stage iframe { height: min(78dvh, 520px); }
   .md-body { padding: 1.25rem 1rem; }

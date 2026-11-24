@@ -132,6 +132,11 @@ viewerRoutes.get("/a/:id", async (c) => {
     shareToken: art.visibility === "secret" ? art.share_token : null,
   });
 
+  // Presentation only: the browser delete button calls /dashboard/artifacts/:id, which serves
+  // the owning Access account alone, so it is rendered for that account alone.
+  const account = c.get("accessAccount");
+  const canDelete = Boolean(account && art.account_id && art.account_id === account.id);
+
   let markdownHtml: string | undefined;
   if (art.mime === "text/markdown" || art.mime === "text/x-markdown") {
     const obj = await c.env.DATA.get(art.r2_key);
@@ -153,6 +158,7 @@ viewerRoutes.get("/a/:id", async (c) => {
       expiresAt: iso(art.expires_at),
       markdownHtml,
       passwordProtected: Boolean(art.password_hash),
+      canDelete,
     }),
   );
 });

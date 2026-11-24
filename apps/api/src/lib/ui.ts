@@ -483,6 +483,8 @@ export function pageViewer(opts: {
   expiresAt: string;
   markdownHtml?: string;
   passwordProtected?: boolean;
+  /** Render the delete control. Only the owning account can delete from the browser. */
+  canDelete?: boolean;
 }): string {
   const {
     id,
@@ -495,6 +497,7 @@ export function pageViewer(opts: {
     expiresAt,
     markdownHtml,
     passwordProtected,
+    canDelete,
   } = opts;
   let stage = "";
   const k = mimeKind(mime);
@@ -515,11 +518,11 @@ export function pageViewer(opts: {
   } else if (k === "text" || k === "markdown") {
     stage = `<iframe class="stage-text" src="${esc(rawUrl)}" title="${esc(title)}"></iframe>`;
   } else {
+    // No preview for this kind. The toolbar's download button is the one action for the file.
     stage = `<div class="stage-empty">
       <p class="stage-file">
         <span class="badge">${esc(mimeLabel(mime))}</span>
         <span class="stage-filename">${esc(filename)}</span>
-        <a class="btn btn-primary" href="${esc(rawUrl)}" download>download</a>
       </p>
     </div>`;
   }
@@ -544,9 +547,9 @@ export function pageViewer(opts: {
           </div>
         </div>
         <div class="viewer-actions">
+          <a class="btn btn-primary" href="${esc(rawUrl)}" download>download</a>
           <button class="btn btn-ghost" type="button" onclick="copyText(location.href)">copy link</button>
-          <a class="btn btn-ghost" href="${esc(rawUrl)}" download>download</a>
-          <button class="btn btn-danger" type="button" data-artifact-id="${esc(id)}" onclick="deleteArtifactAndGo(this.dataset.artifactId, this, '/dashboard')">delete</button>
+          ${canDelete ? `<button class="btn btn-danger" type="button" data-artifact-id="${esc(id)}" onclick="deleteArtifactAndGo(this.dataset.artifactId, this, '/dashboard')">delete</button>` : ""}
         </div>
       </div>
       <div class="viewer-stage${k === "markdown" && markdownHtml ? " viewer-stage-doc" : ""}">${stage}</div>
