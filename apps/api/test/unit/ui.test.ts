@@ -18,6 +18,7 @@ import {
   pageVerify,
   pageViewer,
   setupSection,
+  sharedStyles,
   wantsHtml,
 } from "../../src/lib/ui";
 
@@ -198,6 +199,16 @@ describe("ui", () => {
       '<div class="badge-row"><span class="badge">md</span><span class="badge">327 B</span></div>',
     );
     expect(pagePasswordGate({ id: "art_x", title: "t" })).not.toContain('class="badge-row"');
+  });
+
+  it("layout rules the pages rely on: sticky bars and commands that wrap", () => {
+    const css = sharedStyles();
+    // body must not be a scroll container, or position: sticky never engages.
+    expect(css).toMatch(/body \{[^}]*overflow-x: clip;/);
+    expect(css).toMatch(/\.viewer-toolbar \{\s*position: sticky;/);
+    // A command wider than its terminal wraps instead of hiding its end in a sideways scroll.
+    expect(css).toMatch(/\.terminal pre\.code \{[^}]*white-space: pre-wrap/);
+    expect(css).not.toContain("width: max-content");
   });
 
   it("dashboard card keeps secondary actions in a hidden manage panel", () => {
