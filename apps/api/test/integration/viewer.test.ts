@@ -153,10 +153,12 @@ describe("viewer routes", () => {
     };
     expect(password_protected).toBe(true);
 
-    // Anonymous without cookie → password gate
+    // Anonymous without cookie → password gate, naming the file type and size
     const gated = await api(`/a/${id}`, { headers: { Accept: "text/html" } });
     expect(gated.status).toBe(401);
-    expect(await gated.text()).toContain("password-protected");
+    const gatedHtml = await gated.text();
+    expect(gatedHtml).toContain("password-protected");
+    expect(gatedHtml).toContain('<span class="badge">txt</span><span class="badge">12 B</span>');
 
     // Owning device skips password
     const asOwner = await api(`/a/${id}`, {
@@ -195,6 +197,20 @@ describe("viewer routes", () => {
     });
     expect(opened.status).toBe(200);
     expect(await opened.text()).toContain("x.txt");
+  });
+
+  it("shows a file object with its size for a file the browser cannot preview", async () => {
+    const { token } = await initDevice();
+    const form = new FormData();
+    form.append("file", new File([new Uint8Array(2048)], "build.bin", { type: "application/octet-stream" }));
+    const up = await api("/api/v1/artifacts", { method: "POST", token, body: form });
+    expect(up.status).toBe(200);
+    const { id } = (await up.json()) as { id: string };
+
+    const html = await (await api(`/a/${id}`, { headers: { Accept: "text/html" } })).text();
+    expect(html).toContain('<div class="file-glyph" aria-hidden="true">bin</div>');
+    expect(html).toContain('<p class="file-name">build.bin</p>');
+    expect(html).toContain('<span class="badge">2.0 KB</span>');
   });
 
   it("blocks private render without Access", async () => {

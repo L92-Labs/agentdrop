@@ -464,7 +464,8 @@ h1 {
 .viewer-stage iframe {
   display: block; width: 100%; height: 78dvh; border: 0;
 }
-.viewer-stage .stage-text { background: #fff; }
+/* The frame's own background shows while a text file loads (themeTextFrames restyles the document). */
+.viewer-stage .stage-text { background: var(--surface); }
 .stage-empty {
   min-height: 220px;
   display: grid;
@@ -475,13 +476,47 @@ h1 {
   text-align: center;
 }
 .stage-empty audio { width: min(100%, 420px); }
-.stage-file { max-width: 28rem; min-width: 0; }
-.stage-filename {
-  display: block;
-  margin: 0.75rem 0 1rem;
-  font-size: 0.9375rem;
+
+/* A file the browser cannot preview: the stage shows the file itself, built in CSS. */
+.stage-file-object {
+  min-height: 280px;
+  display: flex; align-items: center; justify-content: center;
+  gap: 1.6rem;
+  padding: 3rem 1.5rem;
+  background: var(--surface);
+}
+.file-glyph {
+  position: relative;
+  flex: none;
+  width: 5rem; height: 6.5rem;
+  display: grid; place-items: end center;
+  padding-bottom: 0.85rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px 0 4px 4px;
+  clip-path: polygon(0 0, calc(100% - 1.4rem) 0, 100% 1.4rem, 100% 100%, 0 100%);
+  font-family: var(--mono); font-size: 0.6875rem; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+/* Folded corner: a crease line just inside the cut, then the sheet. */
+.file-glyph::after {
+  content: '';
+  position: absolute; top: 0; right: 0;
+  width: 1.4rem; height: 1.4rem;
+  background: linear-gradient(to bottom left,
+    var(--surface) calc(50% + 0.5px),
+    var(--border) calc(50% + 0.5px) calc(50% + 1.5px),
+    var(--surface-2) calc(50% + 1.5px));
+}
+.file-facts { min-width: 0; max-width: 30rem; }
+.file-name {
+  margin: 0;
+  font-family: var(--mono); font-size: 0.9375rem;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
+.file-hint { margin: 0.35rem 0 0; font-size: 0.875rem; color: var(--text-muted); }
 .md-body {
   padding: 1.5rem 1.75rem;
   font-size: 1.02rem;
@@ -529,6 +564,7 @@ h1 {
   background: var(--surface);
 }
 .password-gate h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+.password-gate .badge-row { margin-bottom: 1rem; }
 .password-gate p { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 1.25rem; }
 .password-gate input[type="password"] {
   width: 100%;
@@ -772,6 +808,8 @@ pre.code code { font-family: inherit; }
   .viewer-actions::before { content: ''; }
   .viewer-actions .btn { flex: 1 1 auto; padding: 0.5rem 0.75rem; }
   .viewer-stage iframe { height: min(78dvh, 520px); }
+  .stage-file-object { min-height: 240px; gap: 1.1rem; padding: 2rem 1rem; }
+  .file-glyph { width: 4.25rem; height: 5.5rem; }
   .md-body { padding: 1.25rem 1rem; }
   .code-display {
     font-size: clamp(1rem, 5vw, 1.35rem);

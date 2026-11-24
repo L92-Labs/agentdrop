@@ -16,6 +16,7 @@ type ArtifactRow = {
   title: string | null;
   filename: string;
   mime: string;
+  size_bytes: number;
   r2_key: string;
   visibility: string;
   share_token: string | null;
@@ -30,7 +31,7 @@ export const viewerRoutes = new Hono<AppContext>();
 async function loadArtifact(db: D1Database, id: string): Promise<ArtifactRow | null> {
   return db
     .prepare(
-      `SELECT id, title, filename, mime, r2_key, visibility, share_token, expires_at,
+      `SELECT id, title, filename, mime, size_bytes, r2_key, visibility, share_token, expires_at,
               account_id, device_id, password_hash
        FROM artifacts WHERE id = ?`,
     )
@@ -122,6 +123,8 @@ viewerRoutes.get("/a/:id", async (c) => {
         id: art.id,
         title: art.title || art.filename,
         secretQs: secretQs(c),
+        mime: art.mime,
+        sizeBytes: art.size_bytes,
       }),
       401,
     );
@@ -159,6 +162,7 @@ viewerRoutes.get("/a/:id", async (c) => {
       markdownHtml,
       passwordProtected: Boolean(art.password_hash),
       canDelete,
+      sizeBytes: art.size_bytes,
     }),
   );
 });
@@ -185,6 +189,8 @@ viewerRoutes.post("/a/:id/unlock", async (c) => {
         title: art.title || art.filename,
         secretQs: secretQs(c),
         error: "Wrong password.",
+        mime: art.mime,
+        sizeBytes: art.size_bytes,
       }),
       401,
     );

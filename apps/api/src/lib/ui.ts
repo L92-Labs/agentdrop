@@ -5,6 +5,7 @@ import { BRAND } from "../brand";
 
 import { setupPrompt } from "./skill";
 import { formatExpiresIn } from "./expiry";
+import { formatBytes } from "./device";
 
 export { esc } from "./ui-esc";
 import { esc } from "./ui-esc";
@@ -231,6 +232,30 @@ export function page(opts: PageOpts): string {
           if (btn) btn.disabled = false;
         });
     }
+    // Plain-text files load in a frame that the browser paints white. When that frame is
+    // same-origin, give it the page colors. A cross-origin frame keeps the browser default.
+    function themeTextFrames() {
+      var tokens = getComputedStyle(document.documentElement);
+      var theme = function(frame) {
+        try {
+          var doc = frame.contentDocument;
+          // The frame starts on about:blank; the load event brings the text document.
+          if (!doc || !doc.head || doc.URL === 'about:blank' || frame.dataset.themed) return;
+          var sheet = doc.createElement('style');
+          sheet.textContent = ':root{color-scheme:dark}body{margin:0;padding:1.15rem 1.35rem;background:' +
+            tokens.getPropertyValue('--surface') + ';color:' + tokens.getPropertyValue('--text') +
+            ';font:0.85rem/1.65 ' + tokens.getPropertyValue('--mono') + '}' +
+            'pre{white-space:pre-wrap;overflow-wrap:anywhere}';
+          doc.head.appendChild(sheet);
+          frame.dataset.themed = '1';
+        } catch (e) {}
+      };
+      document.querySelectorAll('iframe.stage-text').forEach(function(frame) {
+        frame.addEventListener('load', function() { theme(frame); });
+        theme(frame);
+      });
+    }
+    themeTextFrames();
   </script>
 </body>
 </html>`;
@@ -272,6 +297,12 @@ export function mimeLabel(mime: string): string {
     file: "file",
   };
   return labels[k] ?? "file";
+}
+
+/** Extension for the file glyph: "build.tar.gz" -> "gz", "README" -> "file". */
+export function fileExtLabel(filename: string): string {
+  const ext = /\.([A-Za-z0-9]{1,4})$/.exec(filename);
+  return ext ? ext[1] : "file";
 }
 
 /** `/a/:id` (+ optional `?s=`) → `/a/:id/render` with query preserved. */
@@ -485,6 +516,8 @@ export function pageViewer(opts: {
   passwordProtected?: boolean;
   /** Render the delete control. Only the owning account can delete from the browser. */
   canDelete?: boolean;
+  /** File size, shown as a badge. */
+  sizeBytes?: number;
 }): string {
   const {
     id,
@@ -498,6 +531,7 @@ export function pageViewer(opts: {
     markdownHtml,
     passwordProtected,
     canDelete,
+    sizeBytes,
   } = opts;
   let stage = "";
   const k = mimeKind(mime);
@@ -518,12 +552,13 @@ export function pageViewer(opts: {
   } else if (k === "text" || k === "markdown") {
     stage = `<iframe class="stage-text" src="${esc(rawUrl)}" title="${esc(title)}"></iframe>`;
   } else {
-    // No preview for this kind. The toolbar's download button is the one action for the file.
-    stage = `<div class="stage-empty">
-      <p class="stage-file">
-        <span class="badge">${esc(mimeLabel(mime))}</span>
-        <span class="stage-filename">${esc(filename)}</span>
-      </p>
+    // The browser cannot preview this kind, so the stage shows the file itself.
+    stage = `<div class="stage-file-object">
+      <div class="file-glyph" aria-hidden="true">${esc(fileExtLabel(filename))}</div>
+      <div class="file-facts">
+        <p class="file-name">${esc(filename)}</p>
+        <p class="file-hint">No preview for this file type.</p>
+      </div>
     </div>`;
   }
 
@@ -532,6 +567,7 @@ export function pageViewer(opts: {
     ? `expires ${formatExpiresIn(expMs)}`
     : `exp ${expiresAt.slice(0, 10)}`;
   const lock = passwordProtected ? `<span class="badge badge-private">password</span>` : "";
+  const size = sizeBytes != null ? `<span class="badge">${esc(formatBytes(sizeBytes))}</span>` : "";
 
   return page({
     title,
@@ -543,6 +579,7 @@ export function pageViewer(opts: {
             ${visibilityBadge(visibility)}
             ${lock}
             <span class="badge">${esc(mimeLabel(mime))}</span>
+            ${size}
             <span class="badge">${esc(expLabel)}</span>
           </div>
         </div>
@@ -562,15 +599,25 @@ export function pagePasswordGate(opts: {
   title: string;
   secretQs?: string;
   error?: string;
+  /** File type and size, so the visitor can see what the share holds before unlocking it. */
+  mime?: string;
+  sizeBytes?: number;
 }): string {
   const action = `/a/${esc(opts.id)}/unlock${opts.secretQs ?? ""}`;
   const err = opts.error ? `<p class="error">${esc(opts.error)}</p>` : "";
+  const facts = [opts.mime ? mimeLabel(opts.mime) : "", opts.sizeBytes != null ? formatBytes(opts.sizeBytes) : ""];
+  const badges = facts
+    .filter(Boolean)
+    .map((label) => `<span class="badge">${esc(label)}</span>`)
+    .join("");
+  const badgeRow = badges ? `<div class="badge-row">${badges}</div>` : "";
   return page({
     title: "password required",
     narrow: true,
     body: `
       <div class="password-gate">
         <h1>${esc(opts.title)}</h1>
+        ${badgeRow}
         <p>This share is password-protected.</p>
         ${err}
         <form method="POST" action="${action}">

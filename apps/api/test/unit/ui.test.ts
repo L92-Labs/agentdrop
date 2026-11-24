@@ -2,6 +2,7 @@ import { DEFAULT_LIMITS } from "../../src/limits";
 import { describe, expect, it } from "vitest";
 import {
   esc,
+  fileExtLabel,
   htmlRenderUrl,
   mimeKind,
   mimeLabel,
@@ -168,6 +169,37 @@ describe("ui", () => {
     }
   });
 
+  it("fileExtLabel takes a short final extension, else the generic label", () => {
+    expect(fileExtLabel("sample-build.bin")).toBe("bin");
+    expect(fileExtLabel("build.tar.gz")).toBe("gz");
+    expect(fileExtLabel("Photo.JPG")).toBe("JPG");
+    expect(fileExtLabel("README")).toBe("file");
+    expect(fileExtLabel("archive.toolongext")).toBe("file");
+  });
+
+  it("viewer lists the file size when it is known", () => {
+    expect(viewer("image/png", { sizeBytes: 41_137 })).toContain('<span class="badge">40.2 KB</span>');
+    expect(viewer("image/png")).not.toContain("KB</span>");
+  });
+
+  it("viewer shows a file object for a kind the browser cannot preview", () => {
+    const html = viewer("application/octet-stream", { filename: "sample-build.bin" });
+    expect(html).toContain('<div class="stage-file-object">');
+    expect(html).toContain('<div class="file-glyph" aria-hidden="true">bin</div>');
+    expect(html).toContain('<p class="file-name">sample-build.bin</p>');
+    expect(html).not.toContain('class="stage-empty"');
+    // Kinds with a preview do not repeat the file name in the stage.
+    expect(viewer("image/png", { filename: "shot.png" })).not.toContain('class="file-name"');
+  });
+
+  it("password gate lists the file type and size when they are known", () => {
+    const withFacts = pagePasswordGate({ id: "art_x", title: "t", mime: "text/markdown", sizeBytes: 327 });
+    expect(withFacts).toContain(
+      '<div class="badge-row"><span class="badge">md</span><span class="badge">327 B</span></div>',
+    );
+    expect(pagePasswordGate({ id: "art_x", title: "t" })).not.toContain('class="badge-row"');
+  });
+
   it("dashboard card keeps secondary actions in a hidden manage panel", () => {
     const html = pageDashboard("u@test.com", [], [artifact()]);
     expect(html).toContain(
@@ -235,7 +267,7 @@ describe("ui", () => {
         artifact({ id: "art_s", visibility: "secret", mime: "text/html", password_protected: true }),
       ], { used: 1, max: 2, usedLabel: "1 B", maxLabel: "2 B" }, { logoutUrl: "/logout", maxFileLabel: "1 MB" }),
       pageDashboard("u@test.com", [], []),
-      pagePasswordGate({ id: "art_x", title: "t", error: "nope" }),
+      pagePasswordGate({ id: "art_x", title: "t", error: "nope", mime: "text/plain", sizeBytes: 12 }),
       pageLinkApprove("CODE-1234", "u@test.com"),
       pageLinkSuccess(),
       pageExpired("gone"),
@@ -251,6 +283,7 @@ describe("ui", () => {
       viewer("text/markdown"),
       viewer("application/json"),
       viewer("application/octet-stream"),
+      viewer("application/octet-stream", { filename: "b.bin", sizeBytes: 41_137 }),
     ];
     for (const html of pages) expect(html).not.toMatch(/\sstyle\s*=/i);
   });
