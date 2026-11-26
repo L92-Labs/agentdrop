@@ -41,8 +41,6 @@ body {
   min-height: 100dvh;
   max-width: 100%;
   overflow-x: hidden;
-  /* Same clipping, without making <body> a scroll container (that would disable position: sticky). */
-  overflow-x: clip;
   font-family: var(--font);
   font-size: 15px;
   line-height: 1.65;
@@ -50,6 +48,9 @@ body {
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
+
+/* Keep the share action bar sticky while clipping horizontal overflow. */
+body:has(.viewer-toolbar) { overflow-x: clip; }
 
 body::before {
   content: '';
@@ -383,8 +384,7 @@ h1 {
 }
 .terminal .prompt { color: var(--accent); user-select: none; }
 .terminal .cmd { color: var(--text); }
-/* A command wraps when it is wider than the terminal, so no part of it hides in a sideways scroll. */
-.terminal pre.code { overflow-x: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal pre.code { overflow-x: visible; width: max-content; min-width: 100%; }
 
 .spec-list {
   margin: 0; padding: 0;
@@ -784,15 +784,8 @@ pre.code code { font-family: inherit; }
   .nav a::after { bottom: calc(0.75rem - 4px); }
   .container { padding: 1.5rem var(--gutter) 2.75rem; padding-bottom: max(2.75rem, env(safe-area-inset-bottom)); }
   .hero-split { gap: 1.5rem; margin-bottom: 2rem; }
-  /* The primary action takes the full row; the two secondary links share the next one. */
-  .hero-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.5rem;
-    margin-top: 1.25rem;
-  }
+  .hero-actions { flex-direction: column; align-items: stretch; gap: 0.5rem; margin-top: 1.25rem; }
   .hero-actions .btn { width: 100%; }
-  .hero-actions .btn-primary { grid-column: 1 / -1; }
   h1 { font-size: clamp(1.625rem, 7.5vw, 2.25rem); }
   .lead, .page-meta { font-size: 1rem; }
   .lead { max-width: none; }
