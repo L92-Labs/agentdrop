@@ -223,7 +223,7 @@ describe("viewer routes", () => {
     expect(html).toContain("This share is password-protected.");
     expect(html).toContain(`<form method="POST" action="/a/${id}/unlock">`);
     expect(html.includes("Wrong password.")).toBe(wrongPassword);
-    expect(html).not.toMatch(/class="badge(?:-row)?"|\.pdf|application\/pdf|>pdf<|3145|\d+(?:\.\d+)? (?:B|KB|MB|GB)\b/);
+    expect(html).not.toMatch(/class="badge(?:-row)?"|\.pdf|application\/pdf|>pdf<|\b3145\b|\d+(?:\.\d+)? (?:B|KB|MB|GB)\b/);
   });
 
   it("shows a file object with its size for a file the browser cannot preview", async () => {

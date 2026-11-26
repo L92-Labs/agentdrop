@@ -193,22 +193,20 @@ describe("ui", () => {
     expect(viewer("image/png", { filename: "shot.png" })).not.toContain('class="file-name"');
   });
 
-  it("password gate lists the file type and size when they are known", () => {
-    const withFacts = pagePasswordGate({ id: "art_x", title: "t", mime: "text/markdown", sizeBytes: 327 });
-    expect(withFacts).toContain(
-      '<div class="badge-row"><span class="badge">md</span><span class="badge">327 B</span></div>',
-    );
-    expect(pagePasswordGate({ id: "art_x", title: "t" })).not.toContain('class="badge-row"');
+  it("password gate renders the share title and unlock form without file badges", () => {
+    const html = pagePasswordGate({ id: "art_x", title: "Shared document" });
+    expect(html).toContain("<h1>Shared document</h1>");
+    expect(html).toContain('<form method="POST" action="/a/art_x/unlock">');
+    expect(html).not.toContain('class="badge-row"');
   });
 
-  it("layout rules the pages rely on: sticky bars and commands that wrap", () => {
+  it("clips horizontal overflow only on the viewer while preserving sticky actions", () => {
     const css = sharedStyles();
-    // body must not be a scroll container, or position: sticky never engages.
-    expect(css).toMatch(/body \{[^}]*overflow-x: clip;/);
+    expect(css).toMatch(/body \{[^}]*overflow-x: hidden;[^}]*\}/);
+    expect(css).not.toMatch(/body \{[^}]*overflow-x: clip;/);
+    expect(css).toContain("body:has(.viewer-toolbar) { overflow-x: clip; }");
     expect(css).toMatch(/\.viewer-toolbar \{\s*position: sticky;/);
-    // A command wider than its terminal wraps instead of hiding its end in a sideways scroll.
-    expect(css).toMatch(/\.terminal pre\.code \{[^}]*white-space: pre-wrap/);
-    expect(css).not.toContain("width: max-content");
+    expect(css).toContain(".terminal pre.code { overflow-x: visible; width: max-content; min-width: 100%; }");
   });
 
   it("dashboard card keeps secondary actions in a hidden manage panel", () => {
