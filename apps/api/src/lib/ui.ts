@@ -232,30 +232,6 @@ export function page(opts: PageOpts): string {
           if (btn) btn.disabled = false;
         });
     }
-    // Plain-text files load in a frame that the browser paints white. When that frame is
-    // same-origin, give it the page colors. A cross-origin frame keeps the browser default.
-    function themeTextFrames() {
-      var tokens = getComputedStyle(document.documentElement);
-      var theme = function(frame) {
-        try {
-          var doc = frame.contentDocument;
-          // The frame starts on about:blank; the load event brings the text document.
-          if (!doc || !doc.head || doc.URL === 'about:blank' || frame.dataset.themed) return;
-          var sheet = doc.createElement('style');
-          sheet.textContent = ':root{color-scheme:dark}body{margin:0;padding:1.15rem 1.35rem;background:' +
-            tokens.getPropertyValue('--surface') + ';color:' + tokens.getPropertyValue('--text') +
-            ';font:0.85rem/1.65 ' + tokens.getPropertyValue('--mono') + '}' +
-            'pre{white-space:pre-wrap;overflow-wrap:anywhere}';
-          doc.head.appendChild(sheet);
-          frame.dataset.themed = '1';
-        } catch (e) {}
-      };
-      document.querySelectorAll('iframe.stage-text').forEach(function(frame) {
-        frame.addEventListener('load', function() { theme(frame); });
-        theme(frame);
-      });
-    }
-    themeTextFrames();
   </script>
 </body>
 </html>`;

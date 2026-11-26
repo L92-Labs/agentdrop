@@ -465,8 +465,7 @@ h1 {
 .viewer-stage iframe {
   display: block; width: 100%; height: 78dvh; border: 0;
 }
-/* The frame's own background shows while a text file loads (themeTextFrames restyles the document). */
-.viewer-stage .stage-text { background: var(--surface); }
+.viewer-stage .stage-text { background: #fff; }
 .stage-empty {
   min-height: 220px;
   display: grid;
