@@ -8,7 +8,6 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 - Viewer: `download` is the primary action. The action bar stays in view while a long file scrolls.
 - Viewer: a file the browser cannot preview is shown as a file glyph with its name, and the page lists the file size.
 - Viewer: plain-text files take the page colors instead of a white frame (when the file is served from the same origin).
-- Password gate: lists the file type and size.
 - Landing and API pages: a command wider than its box wraps, so it can be read in full on a phone.
 - Landing: on a phone the two secondary buttons share one row under the primary action.
 

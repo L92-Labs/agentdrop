@@ -599,25 +599,15 @@ export function pagePasswordGate(opts: {
   title: string;
   secretQs?: string;
   error?: string;
-  /** File type and size, so the visitor can see what the share holds before unlocking it. */
-  mime?: string;
-  sizeBytes?: number;
 }): string {
   const action = `/a/${esc(opts.id)}/unlock${opts.secretQs ?? ""}`;
   const err = opts.error ? `<p class="error">${esc(opts.error)}</p>` : "";
-  const facts = [opts.mime ? mimeLabel(opts.mime) : "", opts.sizeBytes != null ? formatBytes(opts.sizeBytes) : ""];
-  const badges = facts
-    .filter(Boolean)
-    .map((label) => `<span class="badge">${esc(label)}</span>`)
-    .join("");
-  const badgeRow = badges ? `<div class="badge-row">${badges}</div>` : "";
   return page({
     title: "password required",
     narrow: true,
     body: `
       <div class="password-gate">
         <h1>${esc(opts.title)}</h1>
-        ${badgeRow}
         <p>This share is password-protected.</p>
         ${err}
         <form method="POST" action="${action}">

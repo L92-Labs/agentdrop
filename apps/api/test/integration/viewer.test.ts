@@ -153,12 +153,11 @@ describe("viewer routes", () => {
     };
     expect(password_protected).toBe(true);
 
-    // Anonymous without cookie → password gate, naming the file type and size
+    // Anonymous without a cookie sees the password gate
     const gated = await api(`/a/${id}`, { headers: { Accept: "text/html" } });
     expect(gated.status).toBe(401);
     const gatedHtml = await gated.text();
     expect(gatedHtml).toContain("password-protected");
-    expect(gatedHtml).toContain('<span class="badge">txt</span><span class="badge">12 B</span>');
 
     // Owning device skips password
     const asOwner = await api(`/a/${id}`, {
@@ -177,6 +176,7 @@ describe("viewer routes", () => {
       })(),
     });
     expect(bad.status).toBe(401);
+    expect(await bad.text()).toContain("Wrong password.");
 
     // Correct unlock sets cookie and redirects
     const unlock = await api(`/a/${id}/unlock`, {
@@ -196,7 +196,34 @@ describe("viewer routes", () => {
       headers: { Accept: "text/html", Cookie: setCookie.split(";")[0]! },
     });
     expect(opened.status).toBe(200);
-    expect(await opened.text()).toContain("x.txt");
+    const openedHtml = await opened.text();
+    expect(openedHtml).toContain("x.txt");
+    expect(openedHtml).toContain('<span class="badge">txt</span>');
+    expect(openedHtml).toContain('<span class="badge">12 B</span>');
+  });
+
+  it.each([false, true])("keeps file metadata off the password gate (wrong password: %s)", async (wrongPassword) => {
+    const { token } = await initDevice();
+    const form = new FormData();
+    form.append("file", new File([new Uint8Array(3145)], "private.pdf", { type: "application/pdf" }));
+    form.append("title", "Shared document");
+    form.append("password", "correct-password");
+    const upload = await api("/api/v1/artifacts", { method: "POST", token, body: form });
+    expect(upload.status).toBe(200);
+    const { id } = (await upload.json()) as { id: string };
+
+    const password = new FormData();
+    password.append("password", "wrong-password");
+    const response = wrongPassword
+      ? await api(`/a/${id}/unlock`, { method: "POST", body: password })
+      : await api(`/a/${id}`, { headers: { Accept: "text/html" } });
+    expect(response.status).toBe(401);
+    const html = await response.text();
+    expect(html).toContain("<h1>Shared document</h1>");
+    expect(html).toContain("This share is password-protected.");
+    expect(html).toContain(`<form method="POST" action="/a/${id}/unlock">`);
+    expect(html.includes("Wrong password.")).toBe(wrongPassword);
+    expect(html).not.toMatch(/class="badge(?:-row)?"|\.pdf|application\/pdf|>pdf<|3145|\d+(?:\.\d+)? (?:B|KB|MB|GB)\b/);
   });
 
   it("shows a file object with its size for a file the browser cannot preview", async () => {

@@ -565,7 +565,6 @@ h1 {
   background: var(--surface);
 }
 .password-gate h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-.password-gate .badge-row { margin-bottom: 1rem; }
 .password-gate p { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 1.25rem; }
 .password-gate input[type="password"] {
   width: 100%;

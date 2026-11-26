@@ -123,8 +123,6 @@ viewerRoutes.get("/a/:id", async (c) => {
         id: art.id,
         title: art.title || art.filename,
         secretQs: secretQs(c),
-        mime: art.mime,
-        sizeBytes: art.size_bytes,
       }),
       401,
     );
@@ -189,8 +187,6 @@ viewerRoutes.post("/a/:id/unlock", async (c) => {
         title: art.title || art.filename,
         secretQs: secretQs(c),
         error: "Wrong password.",
-        mime: art.mime,
-        sizeBytes: art.size_bytes,
       }),
       401,
     );
