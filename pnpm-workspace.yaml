@@ -7,3 +7,6 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+
+overrides:
+  miniflare>ws: ^8.23.0
