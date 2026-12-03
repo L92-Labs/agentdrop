@@ -14,14 +14,14 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
-    "hono": "4.12.31"
+    "hono": "4.13.23"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.12.6",
     "@cloudflare/workers-types": "5.20260721.1",
     "@vitest/coverage-istanbul": "3.2.4",
     "typescript": "6.0.3",
-    "vitest": "3.2.4",
+    "vitest": "3.2.7",
     "wrangler": "4.113.0"
   },
   "description": "Self-hosted artifact hosting for AI agents on Cloudflare Workers",
