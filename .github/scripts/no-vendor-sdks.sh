@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Enforce Cloudflare-only dependencies: reject AWS/GCP/Azure/other-cloud SDKs.
-# Runs in CI (`.github/workflows/check.yml`). Exit non-zero on a violation.
+# Reject cloud-vendor SDK dependencies. Adapters call vendor HTTP APIs with fetch + WebCrypto
+# (see docs/adr/0005-runtime-adapters.md). Runs in CI (`.github/workflows/ci.yml`).
+# Exit non-zero on a violation.
 set -euo pipefail
 shopt -s globstar nullglob
 
@@ -17,9 +18,9 @@ for f in **/package.json; do
 done
 
 if [ ${#violations[@]} -gt 0 ]; then
-  echo "Cloudflare-only violation(s) — off-platform dependency found:" >&2
+  echo "Vendor SDK violation(s) — cloud SDK dependency found:" >&2
   printf '  %s\n' "${violations[@]}" >&2
-  echo "This project runs on Cloudflare Workers. Use R2/KV/D1/Queues/AI instead." >&2
+  echo "Call the vendor's HTTP API with fetch and WebCrypto instead. See docs/adr/0005-runtime-adapters.md." >&2
   exit 1
 fi
-echo "Cloudflare-only: OK"
+echo "No vendor SDK dependencies: OK"

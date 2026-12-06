@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { loadConfig, type AppEnv } from "../../src/config";
+import { loadConfig, loadVisibilityPolicy, type AppEnv } from "../../src/config";
 import { DEFAULT_LIMITS, loadLimits } from "../../src/limits";
 import { assertUploadAllowed, normalizeVisibility } from "../../src/lib/upload";
 import { initDevice } from "../helpers";
@@ -118,9 +118,11 @@ describe("limits", () => {
   });
 
   it("secret links work for unlinked devices only when Access is off", () => {
-    expect(normalizeVisibility("secret", false, true)).toMatchObject({ ok: false });
-    expect(normalizeVisibility("secret", false, false)).toMatchObject({ ok: true, visibility: "secret" });
-    expect(normalizeVisibility("private", false, false)).toMatchObject({ ok: false, error: "private_requires_access" });
-    expect(normalizeVisibility("private", true, true)).toMatchObject({ ok: true });
+    const withAccess = { accessEnabled: true, visibility: loadVisibilityPolicy({}) };
+    const withoutAccess = { accessEnabled: false, visibility: loadVisibilityPolicy({}) };
+    expect(normalizeVisibility("secret", false, withAccess)).toMatchObject({ ok: false });
+    expect(normalizeVisibility("secret", false, withoutAccess)).toMatchObject({ ok: true, visibility: "secret" });
+    expect(normalizeVisibility("private", false, withoutAccess)).toMatchObject({ ok: false, error: "private_requires_access" });
+    expect(normalizeVisibility("private", true, withAccess)).toMatchObject({ ok: true });
   });
 });

@@ -1,5 +1,6 @@
 /** Shared record types and transport constants. */
 export type Visibility = "public" | "private" | "secret";
+export const VISIBILITIES: readonly Visibility[] = ["public", "private", "secret"];
 
 export interface ArtifactRecord {
   id: string;

@@ -1,0 +1,13 @@
+# Keep secrets, local state and build output out of the image build context.
+**/node_modules
+**/dist
+**/coverage
+**/.wrangler
+**/.dev.vars
+**/.env
+**/.env.*
+**/*.local.jsonc
+**/*.sqlite
+**/*.sqlite-*
+.git
+.serena

@@ -16,6 +16,7 @@ import {
   optionalPasswordHash,
   toUploadResponse,
 } from "../lib/upload";
+import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 export const artifactRoutes = new Hono<AppContext>();
@@ -64,7 +65,7 @@ artifactRoutes.post("/api/v1/artifacts", async (c) => {
   const vis = normalizeVisibility(
     form.get("visibility") as string | null,
     Boolean(device.account_id),
-    c.get("config").accessEnabled,
+    c.get("config"),
   );
   if (!vis.ok) {
     return c.json({ error: vis.error, hint: vis.hint }, 403);
@@ -192,7 +193,7 @@ type OwnedArtifact = {
 
 async function loadOwnedArtifact(
   c: {
-    env: { DB: D1Database };
+    env: { DB: SqlDatabase };
     get: (k: "device" | "accessAccount") =>
       | { id: string }
       | ({ id: string } & { token: string })

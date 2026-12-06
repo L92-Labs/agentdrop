@@ -1,7 +1,9 @@
 /** Shared upload domain helpers for HTTP + MCP. */
 
+import type { Config } from "../config";
 import type { Limits } from "../limits";
-import { UPLOAD, type DeviceRecord } from "../shared";
+import type { SqlDatabase } from "../ports";
+import { UPLOAD, VISIBILITIES, type DeviceRecord, type Visibility } from "../shared";
 import { artifactUrls, ownerUsage, totalStorageUsed, withinLimit } from "./device";
 import { resolveRetentionDays } from "./expiry";
 import { expiresAt, iso, randomId } from "./ids";
@@ -13,6 +15,10 @@ export type VisibilityResult =
   | { ok: false; error: string; hint?: string };
 
 /**
+ * Picks the visibility for an upload. A missing or unknown value takes the
+ * instance default, and the default is then checked like an explicit choice:
+ * a device that cannot use it gets an error rather than a more public link.
+ *
  * Private links need a linked device (only the owner can open them, via the
  * dashboard). Secret links need one too, unless Access is not configured on
  * this instance — then nobody can link, so every device may create them.
@@ -20,17 +26,22 @@ export type VisibilityResult =
 export function normalizeVisibility(
   raw: string | null | undefined,
   claimed: boolean,
-  accessEnabled = true,
+  config: Pick<Config, "accessEnabled" | "visibility">,
 ): VisibilityResult {
-  let visibility = (raw || "public").toLowerCase();
-  if (visibility !== "public" && visibility !== "private" && visibility !== "secret") {
-    visibility = "public";
+  const requested = (raw || "").toLowerCase() as Visibility;
+  const visibility = VISIBILITIES.includes(requested) ? requested : config.visibility.defaultVisibility;
+  if (!config.visibility.allowed.includes(visibility)) {
+    return {
+      ok: false,
+      error: "visibility_not_allowed",
+      hint: `This instance accepts: ${config.visibility.allowed.join(", ")}`,
+    };
   }
   if (claimed) return { ok: true, visibility };
-  if (visibility === "private" && !accessEnabled) {
+  if (visibility === "private" && !config.accessEnabled) {
     return { ok: false, error: "private_requires_access", hint: "Use --secret: this instance has no account login" };
   }
-  if (visibility === "private" || (visibility === "secret" && accessEnabled)) {
+  if (visibility === "private" || (visibility === "secret" && config.accessEnabled)) {
     return { ok: false, error: "private_requires_claimed_device", hint: "Run agentdrop link" };
   }
   return { ok: true, visibility };
@@ -70,7 +81,7 @@ export type UploadDenied = {
 
 /** Rate limit peek + file size cap + per-owner and instance quotas. */
 export async function assertUploadAllowed(
-  db: D1Database,
+  db: SqlDatabase,
   device: DeviceRecord,
   sizeBytes: number,
   limits: Limits,
@@ -145,7 +156,7 @@ export type ArtifactInsert = {
   passwordHash: string | null;
 };
 
-export async function insertArtifact(db: D1Database, row: ArtifactInsert): Promise<void> {
+export async function insertArtifact(db: SqlDatabase, row: ArtifactInsert): Promise<void> {
   await db
     .prepare(
       `INSERT INTO artifacts (id, device_id, account_id, title, filename, mime, size_bytes, r2_key, visibility, share_token, expires_at, created_at, password_hash)

@@ -1,0 +1,23 @@
+# Single-host Docker deployment. Run from apps/api:
+#   cp docker.env.example .env      # then set TOKEN_PEPPER (openssl rand -hex 32)
+#   docker compose up --build
+# Put TLS in front (Caddy, Traefik, a cloud load balancer) before exposing it.
+services:
+  agentdrop:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    image: agentdrop:local
+    ports:
+      - "8787:8787"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TOKEN_PEPPER: ${TOKEN_PEPPER:?set TOKEN_PEPPER in .env (openssl rand -hex 32)}
+    volumes:
+      - agentdrop-data:/data
+    restart: unless-stopped
+
+volumes:
+  agentdrop-data:

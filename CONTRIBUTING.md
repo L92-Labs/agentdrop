@@ -16,8 +16,9 @@ pnpm dev              # http://localhost:8787
 ```bash
 pnpm typecheck
 pnpm test:coverage    # thresholds only go up
+pnpm test:node        # the same integration suite on the Docker runtime
 pnpm test:cli
-bash .github/scripts/cloudflare-only.sh
+bash .github/scripts/no-vendor-sdks.sh
 ```
 
 - Keep changes small and focused. One PR should do one thing.
@@ -28,7 +29,7 @@ bash .github/scripts/cloudflare-only.sh
   `docs/PRD.md` when scope changes.
 - Update `docs/API.md` for API changes, and add a line under "Unreleased" in
   `CHANGELOG.md` for anything users will notice.
-- Cloudflare-only: no AWS, GCP or Azure SDKs. CI rejects them.
+- No vendor SDKs: call a cloud's HTTP API with `fetch` and WebCrypto. CI rejects SDK packages. Core code uses only the ports in `apps/api/src/ports.ts` (ADR-0005).
 - Never commit secrets, `.dev.vars` or `wrangler.*.local.jsonc`.
 
 ## Commit and PR style

@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+### Added
+- Docker runtime: `apps/api/Dockerfile`, `docker-compose.yml` and `docker.env.example` run the same app on SQLite and a volume. See [Run with Docker](docs/SELF_HOSTING.md#run-with-docker-optional). The Docker image is built and smoke-tested in CI.
+- `DEFAULT_VISIBILITY` and `ALLOWED_VISIBILITIES` set what an upload gets and which visibilities an instance accepts. An explicit visibility the instance doesn't allow returns `403 visibility_not_allowed`.
+
 ### Changed
 - Viewer: `download` is the primary action. The action bar stays in view while a long file scrolls.
 - Viewer: a file the browser cannot preview is shown as a file glyph with its name, and the page lists the file size.

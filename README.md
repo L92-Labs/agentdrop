@@ -2,8 +2,8 @@
 
 Self-hosted file hosting for AI agents. Agents upload screenshots, HTML, video,
 PDF, Markdown and other files using one bearer token per machine, and get back
-links they can share. It runs entirely on Cloudflare Workers, D1 and R2, and
-is MIT licensed.
+links they can share. It runs on Cloudflare Workers (D1 and R2) or in a Docker
+container (SQLite and local disk), and is MIT licensed.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/L92-Labs/agentdrop/tree/main/apps/api)
 
@@ -41,6 +41,19 @@ pnpm run deploy        # creates D1 + R2, applies migrations, deploys
 Next steps are adding a custom domain, the Access dashboard, Turnstile and CI.
 The full guide is **[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)**.
 
+**With Docker** (any host with Docker, or a VM behind your own TLS proxy):
+
+```bash
+cd apps/api
+cp docker.env.example .env          # set TOKEN_PEPPER (openssl rand -hex 32)
+docker compose up --build           # http://localhost:8787, data in the agentdrop-data volume
+```
+
+The Docker runtime keeps metadata in SQLite and files on the volume at `/data`.
+It runs one process, so use one replica. It cleans up expired files every
+`CLEANUP_INTERVAL_MINUTES` (default 60). Access, Turnstile, limits and the
+visibility policy use the same variables as the Worker.
+
 ## Configure
 
 All settings below are optional Worker variables. Set them in
@@ -60,6 +73,8 @@ under **Worker → Settings → Variables**. For the variables marked "unlimited
 | `UPLOADS_PER_HOUR` | `5` | Uploads per hour for a new device. `0` = the device must be verified or linked before it can upload |
 | `UPLOADS_PER_DAY_VERIFIED` | `30` | Uploads per day after the device passes Turnstile |
 | `UPLOADS_PER_DAY_LINKED` | `200` | Uploads per day for a device linked to an account |
+| `DEFAULT_VISIBILITY` | `public` | Visibility used when an upload names none: `public`, `secret` or `private`. A device that can't use it gets an error, not a more public link |
+| `ALLOWED_VISIBILITIES` | `public,secret,private` | Comma-separated visibilities this instance accepts. Unrecognized values fall back to all three |
 | `PUBLIC_BASE_URL` | request origin | Public URL used in the links the API returns |
 | `CORS_ORIGINS` | `*` | Browser origins allowed to call the API |
 | `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | empty | Turn on Cloudflare Access (see below) |
@@ -121,8 +136,11 @@ device token.
 apps/api/           the Worker (deployable on its own, which the Deploy button needs)
   src/brand.ts      name, copy, colors, fonts
   src/limits.ts     env-var limits and their defaults
-  migrations/       D1 schema
+  src/ports.ts      the storage and SQL interfaces each runtime implements
+  src/node/         Docker runtime: SQLite, local disk, server entry
+  migrations/       SQL schema (D1 on Workers, SQLite in Docker)
   wrangler.jsonc    deploy config with every variable listed
+  Dockerfile, docker-compose.yml, docker.env.example   Docker runtime
 packages/cli/       agentdrop CLI (zero-dependency Node script)
 docs/               self-hosting, customizing, API, PRD, ADRs
 ```
@@ -133,7 +151,8 @@ docs/               self-hosting, customizing, API, PRD, ADRs
 pnpm install
 cp apps/api/.dev.vars.example apps/api/.dev.vars
 pnpm dev               # http://localhost:8787
-pnpm typecheck && pnpm test:coverage && pnpm test:cli
+pnpm typecheck && pnpm test:coverage && pnpm test:node && pnpm test:cli
+pnpm build:node && DATA_DIR=./data pnpm start:node   # the Docker runtime, without Docker
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Report vulnerabilities privately as

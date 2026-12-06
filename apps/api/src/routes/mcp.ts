@@ -17,6 +17,7 @@ import {
   optionalPasswordHash,
   toUploadResponse,
 } from "../lib/upload";
+import type { ObjectStore, SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 const MAX_BYTES = UPLOAD.maxBytesDirectUpload;
@@ -411,7 +412,7 @@ mcpRoutes.post("/mcp", async (c) => {
 });
 
 async function uploadBytes(
-  env: { DB: D1Database; DATA: R2Bucket; TOKEN_PEPPER: string },
+  env: { DB: SqlDatabase; DATA: ObjectStore; TOKEN_PEPPER: string },
   config: Config,
   device: DeviceRecord & { token: string },
   args: Record<string, unknown>,
@@ -433,9 +434,9 @@ async function uploadBytes(
   if (!mime) throw new Error("mime_not_allowed");
 
   const vis = normalizeVisibility(
-    String(args.visibility ?? "public"),
+    args.visibility == null ? null : String(args.visibility),
     Boolean(device.account_id),
-    config.accessEnabled,
+    config,
   );
   if (!vis.ok) throw new Error(vis.error);
 

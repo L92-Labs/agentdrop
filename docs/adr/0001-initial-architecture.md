@@ -1,6 +1,6 @@
 # ADR-0001 — Initial architecture (agentdrop)
 
-Date: 2026-09 · Status: Accepted · Frontend and infrastructure parts superseded by [ADR-0003](0003-open-source-self-hosting.md)
+Date: 2026-09 · Status: Accepted · Frontend and infrastructure parts superseded by [ADR-0003](0003-open-source-self-hosting.md); the Cloudflare-only rule superseded by [ADR-0005](0005-runtime-adapters.md)
 
 ## Context
 agentdrop was scaffolded by **cf-bootstrap**. This ADR records the structural
