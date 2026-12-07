@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -21,20 +21,13 @@ describe("applyMigrations (D1 files on SQLite)", () => {
   it("applies every shipped migration once, in order", () => {
     const connection = openSqlite(path.join(dir, "m.sqlite"));
     const first = applyMigrations(connection, REAL_MIGRATIONS);
-    expect(first).toEqual([
-      "0001_init.sql",
-      "0002_lifecycle.sql",
-      "0003_multipart.sql",
-      "0004_password.sql",
-      "0005_plans.sql",
-      "0006_device_upload_limits.sql",
-    ]);
+    expect(first).toEqual(readdirSync(REAL_MIGRATIONS).filter((name) => name.endsWith(".sql")).sort());
     expect(applyMigrations(connection, REAL_MIGRATIONS)).toEqual([]);
     const tables = connection
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
       .all()
       .map((row) => row.name);
-    expect(tables).toEqual(expect.arrayContaining(["accounts", "artifacts", "devices", "multipart_uploads", "rate_counters"]));
+    expect(tables).toEqual(expect.arrayContaining(["accounts", "artifacts", "devices", "multipart_uploads", "rate_counters", "audit_outbox", "instance_settings"]));
     connection.close();
   });
 
