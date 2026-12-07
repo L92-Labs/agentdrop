@@ -1,11 +1,18 @@
 import path from "node:path";
-import { defineWorkersConfig, readD1Migrations } from "@cloudflare/vitest-pool-workers/config";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
 
-export default defineWorkersConfig(async () => {
+export default defineConfig(async () => {
   const migrationsPath = path.join(import.meta.dirname, "migrations");
   const migrations = await readD1Migrations(migrationsPath);
 
   return {
+    plugins: [
+      cloudflareTest({
+        wrangler: { configPath: "./wrangler.jsonc", environment: "test" },
+        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+      }),
+    ],
     test: {
       globals: true,
       setupFiles: ["./test/setup.ts"],
@@ -30,16 +37,6 @@ export default defineWorkersConfig(async () => {
           branches: 76,
           functions: 92,
           statements: 87,
-        },
-      },
-      poolOptions: {
-        workers: {
-          singleWorker: true,
-          isolatedStorage: false,
-          wrangler: { configPath: "./wrangler.jsonc", environment: "test" },
-          miniflare: {
-            bindings: { TEST_MIGRATIONS: migrations },
-          },
         },
       },
     },
