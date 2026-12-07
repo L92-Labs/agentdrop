@@ -36,6 +36,18 @@ async function saveToken(data) {
   await chmod(TOKEN_FILE, 0o600);
 }
 
+function fetchAgentdrop(url, options = {}) {
+  const credential = process.env.AGENTDROP_IAP_TOKEN;
+  if (!credential) return fetch(url, options);
+  const target = new URL(url);
+  if (target.protocol !== "https:" || target.origin !== process.env.AGENTDROP_IAP_ORIGIN) {
+    throw new Error("Set AGENTDROP_IAP_ORIGIN to the exact HTTPS origin for the IAP token");
+  }
+  const headers = new Headers(options.headers);
+  headers.set("Proxy-Authorization", `Bearer ${credential}`);
+  return fetch(url, { ...options, headers, redirect: "error" });
+}
+
 async function api(path, opts = {}) {
   const tokenData = await loadTokenFile();
   const base = requireBase(tokenData?.base_url ?? DEFAULT_BASE);
@@ -43,7 +55,7 @@ async function api(path, opts = {}) {
   if (tokenData?.device_token && !headers.Authorization) {
     headers.Authorization = `Bearer ${tokenData.device_token}`;
   }
-  const res = await fetch(`${base}${path}`, { ...opts, headers });
+  const res = await fetchAgentdrop(`${base}${path}`, { ...opts, headers });
   const text = await res.text();
   let json;
   try {
@@ -148,7 +160,7 @@ async function rewriteMarkdownAssets(mdPath, mdText, opts) {
 async function uploadBytes(buf, name, opts) {
   const { base, auth, title, visibility, password, expires } = opts;
   if (buf.byteLength > DIRECT_MAX) {
-    const startRes = await fetch(`${base}/api/v1/artifacts/multipart`, {
+    const startRes = await fetchAgentdrop(`${base}/api/v1/artifacts/multipart`, {
       method: "POST",
       headers: { ...auth, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -172,13 +184,13 @@ async function uploadBytes(buf, name, opts) {
     while (offset < buf.byteLength) {
       const len = Math.min(partSize, buf.byteLength - offset);
       const part = buf.subarray(offset, offset + len);
-      const partRes = await fetch(
+      const partRes = await fetchAgentdrop(
         `${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}/parts/${partNumber}`,
         { method: "PUT", headers: auth, body: part },
       );
       if (!partRes.ok) {
         console.error(await partRes.text());
-        await fetch(`${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}`, {
+        await fetchAgentdrop(`${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}`, {
           method: "DELETE",
           headers: auth,
         }).catch(() => {});
@@ -187,7 +199,7 @@ async function uploadBytes(buf, name, opts) {
       offset += len;
       partNumber += 1;
     }
-    const doneRes = await fetch(
+    const doneRes = await fetchAgentdrop(
       `${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}/complete`,
       { method: "POST", headers: auth },
     );
@@ -206,7 +218,7 @@ async function uploadBytes(buf, name, opts) {
   if (password) form.append("password", password);
   if (expires) form.append("expires", expires);
 
-  const res = await fetch(`${base}/api/v1/artifacts`, {
+  const res = await fetchAgentdrop(`${base}/api/v1/artifacts`, {
     method: "POST",
     headers: auth,
     body: form,
@@ -235,7 +247,7 @@ if (cmd === "init") {
     args.splice(ei, 2);
   }
   const base = requireBase((args[0] ?? DEFAULT_BASE).replace(/\/$/, ""));
-  const res = await fetch(`${base}/api/v1/device/init`, {
+  const res = await fetchAgentdrop(`${base}/api/v1/device/init`, {
     method: "POST",
     headers: enroll ? { "X-Enroll-Token": enroll } : {},
   });
@@ -398,7 +410,7 @@ if (cmd === "init") {
   let json;
   if (!/\.md$/i.test(name) && (await stat(file)).size > DIRECT_MAX) {
     const info = await stat(file);
-    const startRes = await fetch(`${base}/api/v1/artifacts/multipart`, {
+    const startRes = await fetchAgentdrop(`${base}/api/v1/artifacts/multipart`, {
       method: "POST",
       headers: { ...auth, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -425,13 +437,13 @@ if (cmd === "init") {
         const len = Math.min(partSize, info.size - offset);
         const chunk = Buffer.alloc(len);
         await fh.read(chunk, 0, len, offset);
-        const partRes = await fetch(
+        const partRes = await fetchAgentdrop(
           `${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}/parts/${partNumber}`,
           { method: "PUT", headers: auth, body: chunk },
         );
         if (!partRes.ok) {
           console.error(await partRes.text());
-          await fetch(`${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}`, {
+          await fetchAgentdrop(`${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}`, {
             method: "DELETE",
             headers: auth,
           }).catch(() => {});
@@ -445,7 +457,7 @@ if (cmd === "init") {
     } finally {
       await fh.close();
     }
-    const doneRes = await fetch(
+    const doneRes = await fetchAgentdrop(
       `${base}/api/v1/artifacts/multipart/${encodeURIComponent(uploadId)}/complete`,
       { method: "POST", headers: auth },
     );

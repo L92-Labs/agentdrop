@@ -161,7 +161,9 @@ multipartRoutes.put("/api/v1/artifacts/multipart/:uploadId/parts/:partNumber", a
   const parts = JSON.parse(session.parts_json || "[]") as MultipartPart[];
   const other = parts.filter((p) => p.partNumber !== partNumber);
   const uploadedBytes = other.reduce((sum, p) => sum + p.size, 0);
-  const isLast = uploadedBytes + body.byteLength >= session.size_bytes;
+  const totalBytes = uploadedBytes + body.byteLength;
+  if (totalBytes > session.size_bytes) return c.json({ error: "size_mismatch" }, 400);
+  const isLast = totalBytes === session.size_bytes;
   if (!isLast && body.byteLength < UPLOAD.multipartMinPartBytes) {
     return c.json(
       {
@@ -199,11 +201,17 @@ multipartRoutes.post("/api/v1/artifacts/multipart/:uploadId/complete", async (c)
 
   const parts = JSON.parse(session.parts_json || "[]") as MultipartPart[];
   if (parts.length === 0) return c.json({ error: "no_parts" }, 400);
+  if (parts.reduce((sum, part) => sum + part.size, 0) !== session.size_bytes) {
+    return c.json({ error: "size_mismatch" }, 400);
+  }
+  const config = c.get("config");
+  const visibility = normalizeVisibility(session.visibility, Boolean(session.account_id), config);
+  if (!visibility.ok) return c.json({ error: visibility.error, hint: visibility.hint }, 403);
 
   const multipart = c.env.DATA.resumeMultipartUpload(session.r2_key, session.r2_upload_id);
   await multipart.complete(parts.map((p) => ({ partNumber: p.partNumber, etag: p.etag })));
 
-  const exp = expiresAt(session.retention_days);
+  const exp = expiresAt(Math.min(session.retention_days, config.limits.maxRetentionDays));
   await insertArtifact(c.env.DB, {
     id: session.id,
     deviceId: session.device_id,

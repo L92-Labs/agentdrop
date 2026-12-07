@@ -70,6 +70,27 @@ describe("multipart uploads", () => {
     expect(tiny.status).toBe(400);
   });
 
+  it("rejects parts beyond the declared size and incomplete multipart completion", async () => {
+    const { token } = await initDevice();
+    const start = await api("/api/v1/artifacts/multipart", {
+      method: "POST", token,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: "test.bin", size_bytes: 6 * 1024 * 1024 }),
+    });
+    const { upload_id } = await start.json() as { upload_id: string };
+    const path = `/api/v1/artifacts/multipart/${upload_id}`;
+    const oversized = await api(path + "/parts/1", {
+      method: "PUT", token, body: new Uint8Array(7 * 1024 * 1024),
+    });
+    expect(await oversized.json()).toMatchObject({ error: "size_mismatch" });
+    expect((await api(path + "/parts/1", {
+      method: "PUT", token, body: new Uint8Array(5 * 1024 * 1024),
+    })).status).toBe(200);
+    const incomplete = await api(path + "/complete", { method: "POST", token });
+    expect(await incomplete.json()).toMatchObject({ error: "size_mismatch" });
+    await api(path, { method: "DELETE", token });
+  });
+
   it("rejects multipart over MAX_FILE_MB", async () => {
     const { token } = await initDevice();
     const res = await api("/api/v1/artifacts/multipart", {

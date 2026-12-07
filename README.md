@@ -54,6 +54,8 @@ It runs one process, so use one replica. It cleans up expired files every
 `CLEANUP_INTERVAL_MINUTES` (default 60). Access, Turnstile, limits and the
 visibility policy use the same variables as the Worker.
 
+For Docker on GCP or AWS, see [cloud storage and deployment](docs/SELF_HOSTING.md#cloud-storage-and-deployment). This covers GCS, S3, optional Google IAP, BigQuery audit export and instance settings.
+
 ## Configure
 
 All settings below are optional Worker variables. Set them in

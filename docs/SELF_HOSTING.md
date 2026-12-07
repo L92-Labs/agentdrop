@@ -227,3 +227,61 @@ To keep a private config while tracking the public repository, put it in
 | Links point at the wrong host | Set `PUBLIC_BASE_URL` |
 | `deploy: could not check the D1 database` | Check the API token's D1 permissions and `CLOUDFLARE_ACCOUNT_ID` |
 | R2 errors on first deploy | Enable R2 once in the dashboard |
+
+## Cloud storage and deployment
+
+The Docker image can run on GCP or AWS. Keep the SQLite metadata database on
+a persistent volume attached to a single replica. Provision the bucket and
+ingress in your own account.
+
+| Setting | Use |
+| --- | --- |
+| `OBJECT_STORE` | `disk` (default), `gcs` or `s3` |
+| `OBJECT_BUCKET` | Private bucket for artifact bytes |
+| `OBJECT_ACCESS_KEY`, `OBJECT_SECRET_KEY` | Cloud Storage HMAC keys for GCS, or AWS/S3 credentials |
+| `OBJECT_REGION` | Bucket region for S3 (defaults to `us-east-1`), or `auto` for GCS |
+| `OBJECT_SESSION_TOKEN` | Required with temporary AWS credentials |
+| `OBJECT_ENDPOINT` | Override the provider origin for S3-compatible services |
+| `OBJECT_ALLOW_INSECURE_HTTP` | Set to `true` only for trusted local emulators |
+
+GCS uses the XML interoperability API. Give the storage identity permission to
+put, get, delete and manage multipart uploads in the bucket. Use a dedicated
+bucket and block direct public access. Keep Agentdrop’s database and object
+store together when backing up or moving an instance. Changing the backend alone
+does not copy existing objects.
+
+### Optional Google IAP
+
+Configure IAP on the ingress and set `IAP_AUDIENCE` to the **Signed Header JWT
+Audience** shown by Google. The Node runtime verifies the ES256 assertion on
+every route except health checks. Set `PUBLIC_BASE_URL` to the public HTTPS
+origin. Public artifact visibility remains subject to the IAP gate while it is
+enabled. For CLI automation, set `AGENTDROP_IAP_ORIGIN` to that exact HTTPS origin
+and `AGENTDROP_IAP_TOKEN` to an IAP programmatic credential. The CLI passes it
+via `Proxy-Authorization` alongside its own device credential. Leave the
+audience unset for deployments without IAP.
+
+[Google IAP signed headers](https://docs.cloud.google.com/iap/docs/signed-headers-howto) · [IAP programmatic authentication](https://docs.cloud.google.com/iap/docs/authentication-howto)
+
+### Optional BigQuery audit export
+
+Set all three of `BIGQUERY_PROJECT`, `BIGQUERY_DATASET`, and `BIGQUERY_TABLE`.
+Run the container on a Google workload that provides metadata server
+credentials. Give its runtime identity permission to append to the destination
+table. Create the table with these columns:
+
+- `artifact_id`, `event_type`, `visibility` as STRING
+- `size_bytes`, `event_time_ms` as INT64
+
+The database queues upload and deletion events in the same transaction as the
+metadata change. Failed rows retry with backoff. Export is at least once and
+uses BigQuery's best-effort deduplication. Artifact contents, filenames,
+passwords and share tokens stay out of the export.
+
+### Instance settings
+
+Set `SETTINGS_ADMIN_EMAILS` to verified Cloudflare Access or IAP admin email
+addresses, then open `/dashboard/settings`. Admins can narrow the environment
+policy for allowed visibility, default visibility, artifact count and retention.
+Reset uses the environment baseline. Retention changes apply to new uploads and
+future expiry edits. Existing expiry timestamps are retained.

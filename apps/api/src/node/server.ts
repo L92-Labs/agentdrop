@@ -51,11 +51,19 @@ export function startServer(vars: Record<string, string | undefined>) {
       .catch((error: unknown) => log("error", "cleanup_failed", { error: String(error) }));
   }, intervalMs);
 
+  const exportAudit = () => runtime.drainAudit?.()
+    .catch((error: unknown) => log("error", "audit_export_failed", { error: String(error) }));
+  const auditTimer = runtime.drainAudit ? setInterval(exportAudit, 30_000) : undefined;
+  void exportAudit();
+
   const stop = () => {
     clearInterval(timer);
+    clearInterval(auditTimer);
     server.close(() => {
-      runtime.close();
-      process.exit(0);
+      Promise.resolve(exportAudit()).finally(() => {
+        runtime.close();
+        process.exit(0);
+      });
     });
   };
   process.once("SIGTERM", stop);

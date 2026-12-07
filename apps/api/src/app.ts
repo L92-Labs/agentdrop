@@ -21,6 +21,7 @@ import { health } from "./routes/health";
 import { linkRoutes } from "./routes/link";
 import { mcpRoutes } from "./routes/mcp";
 import { multipartRoutes } from "./routes/multipart";
+import { settingsRoutes } from "./routes/settings";
 import { verifyRoutes } from "./routes/verify";
 import { viewerRoutes } from "./routes/viewer";
 
@@ -59,6 +60,7 @@ app.route("/", viewerRoutes);
 app.route("/", linkRoutes);
 app.route("/", verifyRoutes);
 app.route("/", accountRoutes);
+app.route("/", settingsRoutes);
 app.route("/", mcpRoutes);
 
 app.get("/skill.md", (c) => {

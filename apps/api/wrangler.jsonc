@@ -45,6 +45,7 @@
     // ── Visibility policy ───────────────────────────────────────────────
     "DEFAULT_VISIBILITY": "public",                  // public | secret | private; used when an upload names none
     "ALLOWED_VISIBILITIES": "public,secret,private", // comma-separated; no recognized entries blocks uploads
+    "SETTINGS_ADMIN_EMAILS": "", // verified Access principals allowed to manage instance settings
 
     // ── Optional: Turnstile (verified tier). Also: wrangler secret put TURNSTILE_SECRET_KEY
     "TURNSTILE_SITE_KEY": "",
