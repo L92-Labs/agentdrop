@@ -15,8 +15,10 @@ export interface AppEnv extends LimitsEnv {
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly CF_ACCESS_TEAM_DOMAIN?: string;
   readonly CF_ACCESS_AUD?: string;
+  readonly VERIFY_PROXY_IDENTITY?: (assertion: string | undefined) => Promise<{ subject: string; email: string | null } | null>;
   /** Visibility applied when an upload does not name one. */
   readonly DEFAULT_VISIBILITY?: string;
+  readonly SETTINGS_ADMIN_EMAILS?: string;
   /** Comma-separated visibilities this instance accepts. */
   readonly ALLOWED_VISIBILITIES?: string;
 }
@@ -72,7 +74,7 @@ export function loadConfig(env: AppEnv, requestUrl?: string): Config {
     publicBaseUrl: configured || fallback,
     limits: loadLimits(env),
     visibility: loadVisibilityPolicy(env),
-    accessEnabled: Boolean(env.CF_ACCESS_TEAM_DOMAIN?.trim() && env.CF_ACCESS_AUD?.trim()),
+    accessEnabled: Boolean(env.VERIFY_PROXY_IDENTITY || (env.CF_ACCESS_TEAM_DOMAIN?.trim() && env.CF_ACCESS_AUD?.trim())),
     turnstileEnabled: Boolean(env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET_KEY?.trim()),
   };
 }

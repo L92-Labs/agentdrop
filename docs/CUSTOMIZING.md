@@ -67,9 +67,8 @@ The rules:
 - An explicit visibility that the instance doesn't allow returns
   `403 visibility_not_allowed`. The upload is never saved with a different
   visibility.
-- An unknown `DEFAULT_VISIBILITY` falls back to `public`, or to the most
-  private allowed value if `public` isn't allowed.
-- An unknown or empty `ALLOWED_VISIBILITIES` means all three.
+- An invalid default falls back to the most private allowed value.
+- An unset allow-list allows all three. A configured list with no recognized values blocks uploads.
 
 ## Renaming the CLI
 

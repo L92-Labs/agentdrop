@@ -6,10 +6,10 @@ and `docs/adr/` before you make changes. Record decisions in a new ADR.
 ## What this is
 Self-hosted artifact hosting for AI agents. The app in `apps/api` (Hono) runs on
 two runtimes behind the same ports (`src/ports.ts`): a Cloudflare Worker with D1
-and R2 (the reference deployment), and a Docker image with SQLite and local disk
+and R2 (the reference deployment), and a Docker image with SQLite and disk, GCS, or S3
 (`src/node/`). Plus a zero-dependency CLI (`packages/cli`). `apps/api` must stay
 self-contained: the Deploy to Cloudflare button deploys that folder on its own.
-Cloud providers beyond Cloudflare are adapters (ADR-0005).
+The Docker runtime also supports Google IAP and BigQuery audit export (ADR-0006).
 
 ## Principles (non-negotiable)
 - **KISS / DRY / SOLID.** Build no abstractions ahead of need. Give each module

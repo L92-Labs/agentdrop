@@ -185,24 +185,17 @@ export async function getAccountFromAccess(
   if (!accessTimeValid(payload)) return null;
   if (!(await accessSignatureValid(jwt, teamDomain))) return null;
 
-  const existing = await db
-    .prepare("SELECT id, email FROM accounts WHERE access_sub = ?")
-    .bind(payload.sub)
-    .first<{ id: string; email: string | null }>();
+  return getOrCreateAccount(db, payload.sub, typeof payload.email === "string" ? payload.email : null);
+}
 
-  if (existing) {
-    const email = payload.email ?? existing.email;
-    if (payload.email && existing.email !== payload.email) {
-      await db.prepare("UPDATE accounts SET email = ? WHERE id = ?").bind(email, existing.id).run();
-    }
-    return { id: existing.id, email };
-  }
+export async function getOrCreateAccount(db: SqlDatabase, subject: string, email: string | null): Promise<AccessAccount> {
+  await db.prepare(
+    "INSERT INTO accounts (id, email, access_sub, created_at) VALUES (?, ?, ?, ?) " +
+    "ON CONFLICT(access_sub) DO UPDATE SET email = excluded.email WHERE accounts.email IS NOT excluded.email",
+  ).bind(crypto.randomUUID(), email, subject, Date.now()).run();
 
-  const id = crypto.randomUUID();
-  await db
-    .prepare("INSERT INTO accounts (id, email, access_sub, created_at) VALUES (?, ?, ?, ?)")
-    .bind(id, payload.email ?? null, payload.sub, Date.now())
-    .run();
-
-  return { id, email: payload.email ?? null };
+  const account = await db.prepare("SELECT id, email FROM accounts WHERE access_sub = ?")
+    .bind(subject).first<AccessAccount>();
+  if (!account) throw new Error("Account upsert returned no account");
+  return account;
 }

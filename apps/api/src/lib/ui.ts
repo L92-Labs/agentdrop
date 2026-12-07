@@ -374,7 +374,7 @@ export function pageDashboard(
   devices: DashboardDevice[],
   artifacts: DashboardArtifact[],
   storage?: { used: number; max: number; usedLabel: string; maxLabel: string },
-  opts?: { logoutUrl?: string; maxFileLabel?: string },
+  opts?: { logoutUrl?: string; maxFileLabel?: string; settings?: boolean },
 ): string {
   const deviceHtml =
     devices.length > 0
@@ -464,7 +464,7 @@ export function pageDashboard(
     body: `
       <div class="page-head">
         <h1>Dashboard</h1>
-        <p class="page-meta"><span class="page-meta-email">${esc(email)}</span> ${fileCap}</p>
+        <p class="page-meta"><span class="page-meta-email">${esc(email)}</span> ${fileCap} ${opts?.settings ? '<a href="/dashboard/settings">Instance settings</a>' : ""}</p>
       </div>
       <div class="stat-row">
         <div><div class="stat-value">${artifacts.length}</div><div class="stat-label">artifacts</div></div>

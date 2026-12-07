@@ -5,7 +5,8 @@ import type { MiddlewareHandler } from "hono";
 import type { DeviceRecord } from "./shared";
 import { loadConfig, missingSecrets, type AppEnv, type Config } from "./config";
 import { HTTPError } from "./errors";
-import { getAccountFromAccess } from "./lib/access";
+import { getAccountFromAccess, getOrCreateAccount } from "./lib/access";
+import { readSettings, restrictSettings } from "./lib/instance-settings";
 import { bearerToken, resolveDevice } from "./lib/device";
 import { resolveTier, type RateTier } from "./lib/rate-limit";
 import { logger, REQUEST_ID_VAR } from "./logger";
@@ -51,13 +52,28 @@ export const configMiddleware = (): MiddlewareHandler<AppContext> => {
         code: "service_unavailable",
       });
     }
-    c.set("config", loadConfig(c.env, c.req.url));
+    const base = loadConfig(c.env, c.req.url);
+    const config = c.env.SETTINGS_ADMIN_EMAILS?.trim() && c.req.path !== "/healthz"
+      ? restrictSettings(base, await readSettings(c.env.DB))
+      : base;
+    c.set("config", config);
     await next();
   };
 };
 
 export const accessMiddleware = (): MiddlewareHandler<AppContext> => {
   return async (c, next) => {
+    const verifyProxyIdentity = c.env.VERIFY_PROXY_IDENTITY;
+    if (verifyProxyIdentity) {
+      if (c.req.path === "/healthz") {
+        c.set("accessAccount", null);
+        return next();
+      }
+      const identity = await verifyProxyIdentity(c.req.header("X-Goog-IAP-JWT-Assertion"));
+      if (!identity) return c.json({ error: "iap_authentication_required" }, 401);
+      c.set("accessAccount", await getOrCreateAccount(c.env.DB, identity.subject, identity.email));
+      return next();
+    }
     const jwt = c.req.header("Cf-Access-Jwt-Assertion") ?? null;
     const account = await getAccountFromAccess(
       c.env.DB,

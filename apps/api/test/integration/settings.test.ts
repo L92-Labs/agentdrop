@@ -1,0 +1,55 @@
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import worker from "../../src/index";
+import { loadConfig } from "../../src/config";
+import { readSettings, restrictSettings } from "../../src/lib/instance-settings";
+
+const adminEmail = "admin@example.test";
+const path = "/dashboard/settings";
+const origin = "http://drop.test";
+async function request(init: RequestInit = {}, options: { admin?: boolean; enabled?: boolean } = {}) {
+  const context = createExecutionContext();
+  const response = await worker.fetch(new Request(origin + path, init), {
+    ...env,
+    PUBLIC_BASE_URL: origin,
+    SETTINGS_ADMIN_EMAILS: options.enabled === false ? "" : adminEmail,
+    VERIFY_PROXY_IDENTITY: (token: string | undefined) => Promise.resolve(token === "test-assertion"
+      ? { subject: "iap:test", email: options.admin === false ? "visitor@example.test" : adminEmail } : null),
+  } as never, context);
+  await waitOnExecutionContext(context);
+  return response;
+}
+
+const assertion = { "X-Goog-IAP-JWT-Assertion": "test-assertion" };
+function post(body: URLSearchParams, source = origin) {
+  return request({ method: "POST", headers: { ...assertion, Origin: source }, body });
+}
+
+describe("deployment settings", () => {
+  it("requires a verified admin identity and an enabled policy", async () => {
+    expect((await request()).status).toBe(401);
+    expect((await request({ headers: assertion }, { admin: false })).status).toBe(403);
+    expect((await request({ headers: assertion }, { enabled: false })).status).toBe(404);
+  });
+
+  it("persists narrower settings and can reset them", async () => {
+    const input = new URLSearchParams({
+      allowed: "secret", defaultVisibility: "secret", maxArtifacts: "5",
+      retentionDays: "1", retentionDaysLinked: "2", maxRetentionDays: "10",
+    });
+    expect((await post(input, "http://other.test")).status).toBe(403);
+    expect((await post(input)).status).toBe(303);
+    const effective = restrictSettings(loadConfig(env), await readSettings(env.DB));
+    expect(effective.visibility).toEqual({ allowed: ["secret"], defaultVisibility: "secret" });
+    expect(effective.limits).toMatchObject({ maxArtifacts: 5, retentionDays: 1, retentionDaysLinked: 2, maxRetentionDays: 10 });
+    const page = await request({ headers: assertion });
+    expect(page.headers.get("Cache-Control")).toContain("no-store");
+    expect(await page.text()).toContain("Artifact settings");
+    input.set("maxArtifacts", "100000000");
+    expect((await post(input)).status).toBe(400);
+    input.set("defaultVisibility", "typo");
+    expect((await post(input)).status).toBe(400);
+    expect((await post(new URLSearchParams({ reset: "true" }))).status).toBe(303);
+    expect(await readSettings(env.DB)).toEqual({});
+  });
+});
