@@ -4,16 +4,21 @@ Rules for humans and AI agents working in this repo. Read this file, `docs/PRD.m
 and `docs/adr/` before you make changes. Record decisions in a new ADR.
 
 ## What this is
-Self-hosted artifact hosting for AI agents. It is a single Cloudflare Worker
-(`apps/api`, Hono) with D1 for metadata and R2 for file bytes, plus a
-zero-dependency CLI (`packages/cli`). `apps/api` must stay self-contained: the
-Deploy to Cloudflare button deploys that folder on its own.
+Self-hosted artifact hosting for AI agents. The app in `apps/api` (Hono) runs on
+two runtimes behind the same ports (`src/ports.ts`): a Cloudflare Worker with D1
+and R2 (the reference deployment), and a Docker image with SQLite and local disk
+(`src/node/`). Plus a zero-dependency CLI (`packages/cli`). `apps/api` must stay
+self-contained: the Deploy to Cloudflare button deploys that folder on its own.
+Cloud providers beyond Cloudflare are adapters (ADR-0005).
 
 ## Principles (non-negotiable)
 - **KISS / DRY / SOLID.** Build no abstractions ahead of need. Give each module
   one responsibility. Prefer pure functions.
-- **Cloudflare-only.** No AWS, GCP or Azure SDKs or services. CI rejects them
-  (`.github/scripts/cloudflare-only.sh`).
+- **Runtime-agnostic core.** `src/app.ts` and `src/lib/*` depend only on the
+  ports in `src/ports.ts`, never on a vendor binding or SDK. Each runtime
+  supplies its own adapters (ADR-0005).
+- **No vendor SDKs.** Call a vendor's HTTP API with `fetch` and WebCrypto. CI
+  rejects SDK dependencies (`.github/scripts/no-vendor-sdks.sh`).
 - **Fail closed.** Missing config disables a feature. It never opens one up
   (see ADR-0003).
 - **No instance data in git.** No account IDs, hostnames, Access IDs or emails.
@@ -22,13 +27,19 @@ Deploy to Cloudflare button deploys that folder on its own.
 
 ## Layout
 ```
-apps/api/src/index.ts      routes + middleware wiring
+apps/api/src/app.ts        routes + middleware wiring (runtime-agnostic)
+apps/api/src/index.ts      Cloudflare Worker entry (bindings → app)
+apps/api/src/ports.ts      SqlDatabase and ObjectStore interfaces
+apps/api/src/cloudflare-bindings.ts  compile-time check that D1/R2 satisfy the ports
+apps/api/src/lifecycle.ts  expired-file cleanup (both runtimes)
+apps/api/src/node/         Docker runtime: sqlite, disk object store, migrate, server
 apps/api/src/brand.ts      white-label settings
 apps/api/src/limits.ts     env-var limits + defaults (document new ones in README + wrangler.jsonc + package.json "cloudflare.bindings")
 apps/api/src/routes/*      REST, MCP, viewer, dashboard, link, verify
 apps/api/src/lib/*         access, device, upload, ui, skill, …
-apps/api/migrations/       D1 schema (append-only)
+apps/api/migrations/       SQL schema, append-only (D1 and SQLite run the same files)
 apps/api/wrangler.jsonc    generic deploy template (+ env.test for vitest)
+apps/api/Dockerfile        Docker runtime; docker-compose.yml, docker.env.example beside it
 packages/cli/              agentdrop CLI
 docs/                      SELF_HOSTING, CUSTOMIZING, API, PRD, adr/
 ```
@@ -38,8 +49,9 @@ docs/                      SELF_HOSTING, CUSTOMIZING, API, PRD, adr/
 mise install && pnpm install
 cp apps/api/.dev.vars.example apps/api/.dev.vars
 pnpm dev                 # :8787
-pnpm typecheck && pnpm test:coverage && pnpm test:cli
+pnpm typecheck && pnpm test:coverage && pnpm test:node && pnpm test:cli
 pnpm run deploy          # migrate + deploy (WRANGLER_CONFIG=… for private configs)
+pnpm build:node && DATA_DIR=./data pnpm start:node   # Docker runtime without Docker; or: docker build -f apps/api/Dockerfile .
 ```
 
 ## Agent rules

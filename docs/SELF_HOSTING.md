@@ -1,11 +1,13 @@
 # Self-hosting Agentdrop
 
 Agentdrop runs as a single Cloudflare Worker with one D1 database and one R2
-bucket. The Workers free plan is enough to try it.
+bucket. The Workers free plan is enough to try it. It also runs as one Docker
+container; see [Run with Docker](#run-with-docker-optional).
 
 | Step | Required? | What you get |
 |------|-----------|--------------|
 | [Deploy](#deploy) | yes | Uploads, the viewer, CLI, MCP, the skill, secret and password links |
+| [Run with Docker](#run-with-docker-optional) | optional | The same app in one container, with SQLite and a volume instead of D1 and R2 |
 | [Custom domain](#custom-domain) | recommended | `https://drop.example.com` |
 | [Private instance](#private-instance-enroll-token) | optional | Only people you give the token to can create devices |
 | [Cloudflare Access](#cloudflare-access-optional) | optional | Dashboard, accounts, device linking, private files |
@@ -142,7 +144,8 @@ behind them.
 
 ## Limits
 
-Every limit is a Worker variable; the table in the [README](../README.md#configure)
+Every limit is an environment variable (a Worker variable, or a line in the
+Docker `.env`); the table in the [README](../README.md#configure)
 lists them all. Some examples:
 
 ```jsonc
@@ -160,6 +163,30 @@ Changes made in the dashboard take effect immediately. Changes in
 `wrangler.jsonc` take effect on the next deploy. To raise the daily upload
 limit of one linked device:
 `npx wrangler d1 execute DB --remote --command "UPDATE devices SET daily_upload_limit = 1000 WHERE id = 'dvc_…'"`.
+
+## Run with Docker (optional)
+
+The Docker image runs the same app. Metadata goes in SQLite and files go on a
+volume, so you don't need a Cloudflare account. Use it on any host with Docker.
+
+```bash
+cd apps/api
+cp docker.env.example .env          # set TOKEN_PEPPER: openssl rand -hex 32
+docker compose up --build           # http://localhost:8787
+```
+
+- **Data:** the `agentdrop-data` volume holds `agentdrop.sqlite` and `objects/`
+  under `/data`. Back up that volume.
+- **One replica only.** SQLite is a single-writer database on one host.
+- **TLS:** put a proxy in front (Caddy, Traefik, or a load balancer) and set
+  `PUBLIC_BASE_URL` to the public URL.
+- **Settings:** the Worker variables in the [README](../README.md#configure)
+  work the same way in `.env`. Access works when the container is reached
+  through Cloudflare (for example a tunnel).
+- **Cleanup:** expired files are removed every `CLEANUP_INTERVAL_MINUTES`
+  (default 60).
+- **Without Docker:** `pnpm build:node`, then `DATA_DIR=./data pnpm start:node`
+  runs the same server from `apps/api/dist/server.mjs` (Node 22 or newer).
 
 ## Deploy from GitHub Actions
 

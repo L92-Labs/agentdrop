@@ -16,6 +16,7 @@ import {
   optionalPasswordHash,
   toUploadResponse,
 } from "../lib/upload";
+import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 export const artifactRoutes = new Hono<AppContext>();
@@ -26,7 +27,18 @@ artifactRoutes.post("/api/v1/artifacts", async (c) => {
     return c.json({ error: "missing_device_token", hint: "POST /api/v1/device/init first" }, 401);
   }
 
-  const form = await c.req.formData();
+  const mediaType = c.req.header("Content-Type")?.split(";", 1)[0]?.trim().toLowerCase();
+  if (mediaType !== "multipart/form-data") {
+    return c.json({ error: "multipart_required" }, 415);
+  }
+  const form = await c.req.formData().catch(() => null);
+  if (!form) return c.json({ error: "invalid_multipart" }, 400);
+  for (const field of ["filename", "title", "visibility", "password", "expires", "retention_days"]) {
+    const value = form.get(field);
+    if (value !== null && typeof value !== "string") {
+      return c.json({ error: "invalid_form_field", field }, 400);
+    }
+  }
   const file = form.get("file");
   if (!(file instanceof File)) {
     return c.json({ error: "file_required" }, 400);
@@ -64,7 +76,7 @@ artifactRoutes.post("/api/v1/artifacts", async (c) => {
   const vis = normalizeVisibility(
     form.get("visibility") as string | null,
     Boolean(device.account_id),
-    c.get("config").accessEnabled,
+    c.get("config"),
   );
   if (!vis.ok) {
     return c.json({ error: vis.error, hint: vis.hint }, 403);
@@ -192,7 +204,7 @@ type OwnedArtifact = {
 
 async function loadOwnedArtifact(
   c: {
-    env: { DB: D1Database };
+    env: { DB: SqlDatabase };
     get: (k: "device" | "accessAccount") =>
       | { id: string }
       | ({ id: string } & { token: string })

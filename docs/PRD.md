@@ -32,7 +32,9 @@ Agents produce files constantly (diffs as screenshots, HTML previews, logs, vide
 
 ## Modules / resources
 
-- Cloudflare Worker (Hono) + D1 + R2 + Access + Turnstile
+- Cloudflare Worker (Hono) + D1 + R2 + Access + Turnstile (reference runtime)
+- Docker runtime: Node 22 + SQLite + local disk, same app and migrations (ADR-0005)
+- Planned adapters: GCS + IAP + BigQuery audit sink, S3-compatible storage (ADR-0005 phases 2–4)
 - CLI (`packages/cli`) + hosted skill (`GET /skill.md`) + optional MCP (`POST /mcp`)
 
 ## Limits
@@ -56,4 +58,6 @@ for a single linked device. Setting it back to NULL restores the default.
 - [x] Secret share rotate / revoke (kill leaked `?s=` without deleting)
 - [x] Patch expiry after upload (`expires` / expire now)
 - [x] Open source + self-hosting (ADR-0003)
+- [x] Docker runtime and visibility policy via env vars (ADR-0005, phase 1)
+- [ ] GCS, IAP and BigQuery adapters; S3-compatible storage (ADR-0005, phases 2–4)
 - [ ] Production hardening: alerts / on-call beyond Worker observability

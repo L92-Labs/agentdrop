@@ -5,6 +5,7 @@ import { formatExpiresIn, resolvePatchExpires } from "../lib/expiry";
 import { iso } from "../lib/ids";
 import { mintShareToken } from "../lib/upload";
 import { pageDashboard, type DashboardArtifact, type DashboardDevice } from "../lib/ui";
+import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 export const accountRoutes = new Hono<AppContext>();
@@ -173,7 +174,7 @@ accountRoutes.delete("/dashboard/devices/:id", async (c) => {
 });
 
 async function dashboardOwnedArtifact(c: {
-  env: { DB: D1Database };
+  env: { DB: SqlDatabase };
   get: (k: "accessAccount") => { id: string; email: string | null } | null;
   req: { param: (k: string) => string };
 }) {

@@ -3,6 +3,7 @@
 | What | Where | Needs code change? |
 |------|-------|--------------------|
 | Limits, retention, rate limits | Worker variables (see the [README](../README.md#configure)) | No |
+| Visibility policy (default and allowed) | `DEFAULT_VISIBILITY`, `ALLOWED_VISIBILITIES` (see [below](#visibility-policy)) | No |
 | Domain, CORS, Access, Turnstile, enroll token | Worker variables and secrets ([SELF_HOSTING.md](SELF_HOSTING.md)) | No |
 | Name, landing copy, colors, fonts, footer source link | `apps/api/src/brand.ts` | One file |
 | Page layout and styles | `apps/api/src/lib/ui.ts`, `ui-css.ts` | Yes |
@@ -46,6 +47,29 @@ There are two fixed transport limits, and you shouldn't need to change them.
 Files over 95 MB are sent through multipart upload, which keeps each request
 under Cloudflare's 100 MB request limit. Multipart parts are 8 MB. Both are set
 in `apps/api/src/shared.ts`.
+
+## Visibility policy
+
+`DEFAULT_VISIBILITY` is what an upload gets when it names no visibility.
+`ALLOWED_VISIBILITIES` is the set the instance accepts. Both take the names
+`public`, `secret` and `private`.
+
+```jsonc
+// Private-only team instance: uploads default to private, and nothing else is accepted
+"DEFAULT_VISIBILITY": "private", "ALLOWED_VISIBILITIES": "private"
+
+// Public and secret links only: a private upload is refused with 403 visibility_not_allowed
+"ALLOWED_VISIBILITIES": "public,secret"
+```
+
+The rules:
+
+- An explicit visibility that the instance doesn't allow returns
+  `403 visibility_not_allowed`. The upload is never saved with a different
+  visibility.
+- An unknown `DEFAULT_VISIBILITY` falls back to `public`, or to the most
+  private allowed value if `public` isn't allowed.
+- An unknown or empty `ALLOWED_VISIBILITIES` means all three.
 
 ## Renaming the CLI
 

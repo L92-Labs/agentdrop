@@ -66,7 +66,7 @@ Usage:
                                 Create device token → ~/.agentdrop/token.json
   agentdrop status              Device claim + rate tier
   agentdrop link                Start link flow (open verify_url, approve via Access)
-  agentdrop upload <file>       Upload [--title name] [--private|--secret] [--url]
+  agentdrop upload <file>       Upload [--title name] [--public|--private|--secret] [--url]
                                 [--password secret] [--expires 24h|7d]
                                 .md files: local image paths are uploaded + rewritten
                                 Files over ~90MB use multipart (max 1GB)
@@ -155,7 +155,7 @@ async function uploadBytes(buf, name, opts) {
         filename: name,
         size_bytes: buf.byteLength,
         title,
-        visibility: visibility === "public" ? undefined : visibility,
+        visibility,
         password: password || undefined,
         expires: expires || undefined,
       }),
@@ -202,7 +202,7 @@ async function uploadBytes(buf, name, opts) {
   const form = new FormData();
   form.append("file", new Blob([buf]), name);
   if (title) form.append("title", title);
-  if (visibility !== "public") form.append("visibility", visibility);
+  if (visibility) form.append("visibility", visibility);
   if (password) form.append("password", password);
   if (expires) form.append("expires", expires);
 
@@ -336,13 +336,15 @@ if (cmd === "init") {
 } else if (cmd === "upload") {
   const positional = [];
   let title;
-  let visibility = "public";
+  let visibility;
   let urlOnly = false;
   let password;
   let expires;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--title") {
       title = rest[++i];
+    } else if (rest[i] === "--public") {
+      visibility = "public";
     } else if (rest[i] === "--private") {
       visibility = "private";
     } else if (rest[i] === "--secret") {
@@ -360,7 +362,7 @@ if (cmd === "init") {
   const file = positional[0];
   if (!file) {
     console.error(
-      "usage: agentdrop upload <path> [--title name] [--private|--secret] [--password secret] [--expires 24h|7d] [--url]",
+      "usage: agentdrop upload <path> [--title name] [--public|--private|--secret] [--password secret] [--expires 24h|7d] [--url]",
     );
     process.exit(1);
   }
@@ -403,7 +405,7 @@ if (cmd === "init") {
         filename: name,
         size_bytes: info.size,
         title,
-        visibility: visibility === "public" ? undefined : visibility,
+        visibility,
         password: password || undefined,
         expires: expires || undefined,
       }),

@@ -29,9 +29,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test:coverage
+      - run: pnpm test:node
       - run: pnpm test:cli
-      - name: Cloudflare-only dependency allowlist
-        run: bash .github/scripts/cloudflare-only.sh
+      - name: No vendor SDK dependencies
+        run: bash .github/scripts/no-vendor-sdks.sh
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -f apps/api/Dockerfile -t agentdrop:ci .
+      - name: Start and check /healthz
+        run: |
+          docker run -d --name agentdrop-ci -p 8787:8787 \
+            -e TOKEN_PEPPER="$(openssl rand -hex 32)" agentdrop:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/healthz; then exit 0; fi
+            sleep 1
+          done
+          docker logs agentdrop-ci
+          exit 1
+      - name: Stop the container
+        if: always()
+        run: docker rm -f agentdrop-ci || true
 
   deploy:
     needs: check

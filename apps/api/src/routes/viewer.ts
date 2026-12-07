@@ -9,6 +9,7 @@ import {
   verifyPassword,
 } from "../lib/password";
 import { pageError, pagePasswordGate, pageViewer } from "../lib/ui";
+import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 type ArtifactRow = {
@@ -28,7 +29,7 @@ type ArtifactRow = {
 
 export const viewerRoutes = new Hono<AppContext>();
 
-async function loadArtifact(db: D1Database, id: string): Promise<ArtifactRow | null> {
+async function loadArtifact(db: SqlDatabase, id: string): Promise<ArtifactRow | null> {
   return db
     .prepare(
       `SELECT id, title, filename, mime, size_bytes, r2_key, visibility, share_token, expires_at,
@@ -142,7 +143,7 @@ viewerRoutes.get("/a/:id", async (c) => {
   if (art.mime === "text/markdown" || art.mime === "text/x-markdown") {
     const obj = await c.env.DATA.get(art.r2_key);
     if (obj) {
-      const text = await obj.text();
+      const text = await new Response(obj.body).text();
       markdownHtml = renderMarkdown(text);
     }
   }
@@ -231,7 +232,7 @@ viewerRoutes.get("/r/:id/:filename{.+}", async (c) => {
   if (!obj) return c.text("Not found", 404);
 
   const headers = new Headers();
-  obj.writeHttpMetadata(headers);
+  headers.set("content-type", obj.httpMetadata?.contentType ?? art.mime);
   headers.set("etag", obj.httpEtag);
   headers.set("cache-control", "public, max-age=3600");
   return new Response(obj.body, { headers });

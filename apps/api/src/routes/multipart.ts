@@ -74,11 +74,7 @@ multipartRoutes.post("/api/v1/artifacts/multipart", async (c) => {
   const mime = sanitizeMime(body.mime || "", filename);
   if (!mime) return c.json({ error: "mime_not_allowed" }, 415);
 
-  const vis = normalizeVisibility(
-    body.visibility,
-    Boolean(device.account_id),
-    c.get("config").accessEnabled,
-  );
+  const vis = normalizeVisibility(body.visibility, Boolean(device.account_id), c.get("config"));
   if (!vis.ok) {
     return c.json({ error: vis.error, hint: vis.hint }, 403);
   }

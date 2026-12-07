@@ -10,6 +10,7 @@
     "typecheck": "pnpm --filter agentdrop typecheck && pnpm --filter @agentdrop/cli typecheck",
     "test": "pnpm --filter agentdrop test",
     "test:coverage": "pnpm --filter agentdrop test:coverage",
+    "test:node": "pnpm --filter agentdrop test:node",
     "test:e2e": "pnpm --filter agentdrop test:e2e",
     "test:cli": "pnpm --filter @agentdrop/cli test",
     "cli:link": "mkdir -p \"$HOME/.local/bin\" && ln -sfn \"$PWD/packages/cli/bin/agentdrop.js\" \"$HOME/.local/bin/agentdrop\" && chmod +x \"$PWD/packages/cli/bin/agentdrop.js\" && echo \"linked \u2192 $HOME/.local/bin/agentdrop\"",
@@ -18,7 +19,7 @@
   "devDependencies": {
     "typescript": "6.0.3"
   },
-  "description": "Self-hosted artifact hosting for AI agents on Cloudflare Workers (R2 + D1).",
+  "description": "Self-hosted artifact hosting for AI agents on Cloudflare Workers (R2 + D1) or in Docker (SQLite).",
   "license": "MIT",
   "repository": {
     "type": "git",

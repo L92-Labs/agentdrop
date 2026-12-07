@@ -1,3 +1,4 @@
+import type { SqlDatabase } from "../ports";
 
 interface AccessJwtPayload {
   sub?: string;
@@ -168,7 +169,7 @@ export function accessTimeValid(payload: AccessJwtPayload, now = Date.now()): bo
 }
 
 export async function getAccountFromAccess(
-  db: D1Database,
+  db: SqlDatabase,
   jwt: string | null,
   aud: string,
   teamDomain = "",

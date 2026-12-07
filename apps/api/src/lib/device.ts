@@ -1,8 +1,9 @@
+import type { SqlDatabase } from "../ports";
 import type { DeviceRecord } from "../shared";
 import { hashToken } from "./ids";
 
 export async function resolveDevice(
-  db: D1Database,
+  db: SqlDatabase,
   bearer: string | null,
   pepper: string,
 ): Promise<(DeviceRecord & { token: string }) | null> {
@@ -145,7 +146,7 @@ export interface Usage {
 }
 
 /** Active (unexpired) usage of an account. */
-export async function accountUsage(db: D1Database, accountId: string): Promise<Usage> {
+export async function accountUsage(db: SqlDatabase, accountId: string): Promise<Usage> {
   const row = await db
     .prepare(
       "SELECT COALESCE(SUM(size_bytes), 0) AS bytes, COUNT(*) AS count FROM artifacts WHERE account_id = ? AND expires_at > ?",
@@ -156,7 +157,7 @@ export async function accountUsage(db: D1Database, accountId: string): Promise<U
 }
 
 /** Active usage of whoever owns a device's uploads: its account if linked, else the device. */
-export async function ownerUsage(db: D1Database, device: DeviceRecord): Promise<Usage> {
+export async function ownerUsage(db: SqlDatabase, device: DeviceRecord): Promise<Usage> {
   if (device.account_id) return accountUsage(db, device.account_id);
   const row = await db
     .prepare(
@@ -168,7 +169,7 @@ export async function ownerUsage(db: D1Database, device: DeviceRecord): Promise<
 }
 
 /** Active storage across the whole instance. */
-export async function totalStorageUsed(db: D1Database): Promise<number> {
+export async function totalStorageUsed(db: SqlDatabase): Promise<number> {
   const row = await db
     .prepare("SELECT COALESCE(SUM(size_bytes), 0) AS bytes FROM artifacts WHERE expires_at > ?")
     .bind(Date.now())

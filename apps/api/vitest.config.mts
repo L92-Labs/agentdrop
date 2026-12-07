@@ -17,7 +17,7 @@ export default defineConfig(async () => {
       globals: true,
       setupFiles: ["./test/setup.ts"],
       include: ["test/**/*.test.ts"],
-      exclude: ["test/e2e/**/*.test.ts"],
+      exclude: ["test/e2e/**/*.test.ts", "test/node/**"],
       testTimeout: 30_000,
       fileParallelism: false,
       coverage: {
@@ -30,6 +30,8 @@ export default defineConfig(async () => {
           "src/lib/skill.ts",
           "src/lib/turnstile.ts",
           "src/logger.ts",
+          // Node runtime: exercised by `pnpm test:node`, not in the Workers pool.
+          "src/node/**",
         ],
         // Ratchet: set just under current coverage so CI stays honest. Raise, never lower.
         thresholds: {

@@ -48,7 +48,7 @@ Fields for `POST /api/v1/artifacts`:
 |-------|----------|---------|
 | `file` | yes | The file to upload |
 | `filename`, `title` | no | Display name and title |
-| `visibility` | no | `public` (default), `secret` or `private`, see below |
+| `visibility` | no | `public` (default, or the instance's `DEFAULT_VISIBILITY`), `secret` or `private`, see below |
 | `password` | no | Viewers must enter this password |
 | `expires` | no | Linked devices only. For example `24h`, `7d`, up to `MAX_RETENTION_DAYS` |
 | `retention_days` | no | Linked devices only. Expiry as a number of days |
@@ -86,6 +86,9 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 | 413 | `use_multipart` | Over 95 MB on the single-request endpoint |
 | 507 | `instance_storage_full` | Over `MAX_TOTAL_STORAGE_MB` |
 | 403 | `private_requires_claimed_device` / `private_requires_access` | The visibility isn't allowed for this device or instance |
+| 400 | `invalid_multipart` | The form body could not be parsed. |
+| 415 | `multipart_required` | Direct uploads require multipart/form-data. |
+| 403 | `visibility_not_allowed` | The instance doesn't accept this visibility (`ALLOWED_VISIBILITIES`). The `hint` lists the accepted ones. Nothing is downgraded silently. |
 
 ## Viewing
 

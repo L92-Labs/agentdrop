@@ -1,4 +1,5 @@
 import type { Limits } from "../limits";
+import type { SqlDatabase } from "../ports";
 
 export type RateTier = "cold" | "verified" | "claimed";
 
@@ -44,7 +45,7 @@ export function limitForTier(
 }
 
 export async function checkRateLimit(
-  db: D1Database,
+  db: SqlDatabase,
   deviceId: string,
   ctx: DeviceRateContext,
   limits: Limits,
@@ -88,6 +89,6 @@ export async function checkRateLimit(
   return { allowed: true, tier, remaining: limit - count, key };
 }
 
-export async function consumeRateLimit(db: D1Database, key: string): Promise<void> {
+export async function consumeRateLimit(db: SqlDatabase, key: string): Promise<void> {
   await db.prepare("UPDATE rate_counters SET count = count + 1 WHERE key = ?").bind(key).run();
 }

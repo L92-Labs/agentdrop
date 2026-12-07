@@ -1,6 +1,6 @@
 # ADR-0003: Open source and self-hosting
 
-Date: 2026-11-20 · Status: Accepted · Supersedes parts of ADR-0001 (frontend, infrastructure)
+Date: 2026-11-20 · Status: Accepted · Supersedes parts of ADR-0001 (frontend, infrastructure). The Cloudflare-only rule in this ADR is superseded by [ADR-0005](0005-runtime-adapters.md)
 
 ## Context
 

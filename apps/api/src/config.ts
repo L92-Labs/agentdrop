@@ -1,8 +1,10 @@
+import { type Visibility } from "./shared";
 import { loadLimits, type Limits, type LimitsEnv } from "./limits";
+import type { ObjectStore, SqlDatabase } from "./ports";
 
 export interface AppEnv extends LimitsEnv {
-  readonly DB: D1Database;
-  readonly DATA: R2Bucket;
+  readonly DB: SqlDatabase;
+  readonly DATA: ObjectStore;
   readonly CORS_ORIGINS: string;
   /** Public origin for returned links. Empty = the origin of each request. */
   readonly PUBLIC_BASE_URL?: string;
@@ -13,17 +15,32 @@ export interface AppEnv extends LimitsEnv {
   readonly TURNSTILE_SECRET_KEY?: string;
   readonly CF_ACCESS_TEAM_DOMAIN?: string;
   readonly CF_ACCESS_AUD?: string;
+  /** Visibility applied when an upload does not name one. */
+  readonly DEFAULT_VISIBILITY?: string;
+  /** Comma-separated visibilities this instance accepts. */
+  readonly ALLOWED_VISIBILITIES?: string;
+}
+
+export interface VisibilityPolicy {
+  /** Applied when an upload names no visibility. An empty allow-list blocks uploads. */
+  readonly defaultVisibility: Visibility;
+  /** Accepted visibilities, most private first.  */
+  readonly allowed: readonly Visibility[];
 }
 
 export interface Config {
   readonly corsOrigins: ReadonlySet<string>;
   readonly publicBaseUrl: string;
   readonly limits: Limits;
+  readonly visibility: VisibilityPolicy;
   /** Cloudflare Access login (dashboard, device linking) is configured. */
   readonly accessEnabled: boolean;
   /** Turnstile verification is configured. */
   readonly turnstileEnabled: boolean;
 }
+
+/** Canonical order, most private first. Also the fallback order when the policy names nothing valid. */
+const VISIBILITY_ORDER: readonly Visibility[] = ["private", "secret", "public"];
 
 function parseList(raw: string | undefined): ReadonlySet<string> {
   const out = new Set<string>();
@@ -34,6 +51,19 @@ function parseList(raw: string | undefined): ReadonlySet<string> {
   return out;
 }
 
+/**
+ * Visibility policy from env. Unset values use legacy defaults. An explicitly empty or invalid
+ * allow-list blocks uploads. An invalid default picks the most private allowed option.
+ */
+export function loadVisibilityPolicy(env: { DEFAULT_VISIBILITY?: string; ALLOWED_VISIBILITIES?: string }): VisibilityPolicy {
+  const named = parseList(env.ALLOWED_VISIBILITIES?.toLowerCase());
+  const recognized = VISIBILITY_ORDER.filter((v) => named.has(v));
+  const allowed = env.ALLOWED_VISIBILITIES === undefined ? VISIBILITY_ORDER : recognized;
+  const requested = (env.DEFAULT_VISIBILITY ?? "public").trim().toLowerCase() as Visibility;
+  const defaultVisibility = allowed.includes(requested) ? requested : (allowed[0] ?? "private");
+  return { defaultVisibility, allowed };
+}
+
 export function loadConfig(env: AppEnv, requestUrl?: string): Config {
   const configured = (env.PUBLIC_BASE_URL ?? "").trim().replace(/\/$/, "");
   const fallback = requestUrl ? new URL(requestUrl).origin : "";
@@ -41,6 +71,7 @@ export function loadConfig(env: AppEnv, requestUrl?: string): Config {
     corsOrigins: parseList(env.CORS_ORIGINS),
     publicBaseUrl: configured || fallback,
     limits: loadLimits(env),
+    visibility: loadVisibilityPolicy(env),
     accessEnabled: Boolean(env.CF_ACCESS_TEAM_DOMAIN?.trim() && env.CF_ACCESS_AUD?.trim()),
     turnstileEnabled: Boolean(env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET_KEY?.trim()),
   };

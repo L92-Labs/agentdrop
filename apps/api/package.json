@@ -9,17 +9,23 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:node": "vitest run --config vitest.node.config.mts",
+    "build:node": "node scripts/build-node.mjs",
+    "start:node": "node --disable-warning=ExperimentalWarning dist/server.mjs",
     "test:watch": "vitest",
     "test:e2e": "E2E_LIVE=1 vitest run --config vitest.e2e.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
+    "@hono/node-server": "2.1.11",
     "hono": "4.13.23"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.10.2",
     "@cloudflare/workers-types": "5.20260721.1",
+    "@types/node": "^22.20.7",
     "@vitest/coverage-istanbul": "4.1.12",
+    "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vitest": "4.1.12",
     "wrangler": "4.170.0"
@@ -65,6 +71,12 @@
       },
       "UPLOADS_PER_DAY_LINKED": {
         "description": "Uploads per day for a device linked to an account."
+      },
+      "DEFAULT_VISIBILITY": {
+        "description": "Visibility used when an upload names none: `public`, `secret` or `private`. A device that cannot use it gets an error, not a more public link."
+      },
+      "ALLOWED_VISIBILITIES": {
+        "description": "Comma-separated visibilities this instance accepts: `public`, `secret`, `private`. Unrecognized values mean all three."
       },
       "TURNSTILE_SITE_KEY": {
         "description": "Optional [Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) site key. Also set the `TURNSTILE_SECRET_KEY` secret."
