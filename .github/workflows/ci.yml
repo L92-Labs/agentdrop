@@ -24,7 +24,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@v2
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
@@ -37,7 +37,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the image
         run: docker build -f apps/api/Dockerfile -t agentdrop:ci .
       - name: Start and check /healthz
@@ -74,7 +74,7 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.gate.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.gate.outputs.enabled == 'true'
         uses: jdx/mise-action@v2
       - if: steps.gate.outputs.enabled == 'true'
