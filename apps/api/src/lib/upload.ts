@@ -3,7 +3,7 @@
 import type { Config } from "../config";
 import type { Limits } from "../limits";
 import type { SqlDatabase } from "../ports";
-import { UPLOAD, VISIBILITIES, type DeviceRecord, type Visibility } from "../shared";
+import { UPLOAD, type DeviceRecord, type Visibility } from "../shared";
 import { artifactUrls, ownerUsage, totalStorageUsed, withinLimit } from "./device";
 import { resolveRetentionDays } from "./expiry";
 import { expiresAt, iso, randomId } from "./ids";
@@ -28,9 +28,10 @@ export function normalizeVisibility(
   claimed: boolean,
   config: Pick<Config, "accessEnabled" | "visibility">,
 ): VisibilityResult {
-  const requested = (raw || "").toLowerCase() as Visibility;
-  const visibility = VISIBILITIES.includes(requested) ? requested : config.visibility.defaultVisibility;
-  if (!config.visibility.allowed.includes(visibility)) {
+  const visibility = typeof raw === "string"
+    ? (raw.trim().toLowerCase() || config.visibility.defaultVisibility) as Visibility
+    : raw == null ? config.visibility.defaultVisibility : undefined;
+  if (!visibility || !config.visibility.allowed.includes(visibility)) {
     return {
       ok: false,
       error: "visibility_not_allowed",

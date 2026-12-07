@@ -35,8 +35,8 @@ code and the Cloudflare bindings were tied together.
    `ALLOWED_VISIBILITIES` (default all three) decide what an upload gets.
    Failing closed applies here too. An explicit visibility the instance does
    not allow is rejected with `403 visibility_not_allowed`. It is never
-   silently changed to another value. An unknown default falls back to
-   `public`, or to the most private allowed value if `public` is not allowed.
+   silently changed to another value. An invalid default uses the most private allowed value. An allow-list with
+   no recognized values blocks uploads.
 7. **One test suite, two runtimes.** The Workers integration suite runs under
    Miniflare. `pnpm test:node` runs the same scenarios on Node, through a
    `cloudflare:test` shim that supplies the same `TEST_VARS`.

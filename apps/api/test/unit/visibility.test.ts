@@ -33,12 +33,12 @@ describe("visibility policy from env", () => {
     });
   });
 
-  it("treats an unrecognized allow-list as unset", () => {
-    expect(loadVisibilityPolicy({ ALLOWED_VISIBILITIES: "publc" }).allowed).toEqual(ALL);
+  it("blocks uploads when no configured visibility is recognized", () => {
+    expect(loadVisibilityPolicy({ ALLOWED_VISIBILITIES: "publc" }).allowed).toEqual([]);
   });
 
-  it("treats an unrecognized default as unset", () => {
-    expect(loadVisibilityPolicy({ DEFAULT_VISIBILITY: "open" }).defaultVisibility).toBe("public");
+  it("selects the most private allowed fallback for an invalid default", () => {
+    expect(loadVisibilityPolicy({ DEFAULT_VISIBILITY: "open" }).defaultVisibility).toBe("private");
   });
 });
 
@@ -50,10 +50,10 @@ describe("normalizeVisibility under a policy", () => {
     });
   });
 
-  it("an unknown request takes the instance default", () => {
-    expect(normalizeVisibility("bogus", true, policy({ DEFAULT_VISIBILITY: "secret" }))).toEqual({
-      ok: true,
-      visibility: "secret",
+  it("rejects an unknown explicit visibility", () => {
+    expect(normalizeVisibility("bogus", true, policy({}))).toMatchObject({
+      ok: false,
+      error: "visibility_not_allowed",
     });
   });
 

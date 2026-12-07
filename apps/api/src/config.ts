@@ -1,4 +1,4 @@
-import { VISIBILITIES, type Visibility } from "./shared";
+import { type Visibility } from "./shared";
 import { loadLimits, type Limits, type LimitsEnv } from "./limits";
 import type { ObjectStore, SqlDatabase } from "./ports";
 
@@ -22,9 +22,9 @@ export interface AppEnv extends LimitsEnv {
 }
 
 export interface VisibilityPolicy {
-  /** Applied when an upload names no visibility. Always one of `allowed`. */
+  /** Applied when an upload names no visibility. An empty allow-list blocks uploads. */
   readonly defaultVisibility: Visibility;
-  /** Accepted visibilities, most private first. Never empty. */
+  /** Accepted visibilities, most private first.  */
   readonly allowed: readonly Visibility[];
 }
 
@@ -52,18 +52,15 @@ function parseList(raw: string | undefined): ReadonlySet<string> {
 }
 
 /**
- * Visibility policy from env, like the limits: a missing or unrecognized value
- * falls back to its default. An allow-list with no recognized name means all
- * three. A default that is not allowed becomes the most private allowed
- * visibility, so a bad setting never publishes more than the operator allowed.
+ * Visibility policy from env. Unset values use legacy defaults. An explicitly empty or invalid
+ * allow-list blocks uploads. An invalid default picks the most private allowed option.
  */
 export function loadVisibilityPolicy(env: { DEFAULT_VISIBILITY?: string; ALLOWED_VISIBILITIES?: string }): VisibilityPolicy {
   const named = parseList(env.ALLOWED_VISIBILITIES?.toLowerCase());
   const recognized = VISIBILITY_ORDER.filter((v) => named.has(v));
-  const allowed = recognized.length > 0 ? recognized : VISIBILITY_ORDER;
-  const requested = (env.DEFAULT_VISIBILITY ?? "").trim().toLowerCase() as Visibility;
-  const candidate = VISIBILITIES.includes(requested) ? requested : "public";
-  const defaultVisibility = allowed.includes(candidate) ? candidate : allowed[0]!;
+  const allowed = env.ALLOWED_VISIBILITIES === undefined ? VISIBILITY_ORDER : recognized;
+  const requested = (env.DEFAULT_VISIBILITY ?? "public").trim().toLowerCase() as Visibility;
+  const defaultVisibility = allowed.includes(requested) ? requested : (allowed[0] ?? "private");
   return { defaultVisibility, allowed };
 }
 

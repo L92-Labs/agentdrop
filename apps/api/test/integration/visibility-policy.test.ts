@@ -23,6 +23,23 @@ async function upload(token: string, overrides: Record<string, string>, visibili
 }
 
 describe("visibility policy (instance configuration)", () => {
+  it("rejects incorrect and malformed multipart content", async () => {
+    const { token } = await initDevice();
+    for (const [type, status] of [["application/json", 415], ["multipart/form-data", 400]] as const) {
+      const response = await call("/api/v1/artifacts", {}, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": type },
+        body: "{}",
+      });
+      expect(response.status).toBe(status);
+    }
+  });
+
+  it("blocks publication when the allow-list is invalid", async () => {
+    const { token } = await initDevice();
+    const response = await upload(token, { ALLOWED_VISIBILITIES: "publc" });
+    expect(response.status).toBe(403);
+  });
   it("DEFAULT_VISIBILITY applies when an upload names none", async () => {
     // Without Access, secret links need no account, so an unlinked device can use the default.
     const { token } = await initDevice();

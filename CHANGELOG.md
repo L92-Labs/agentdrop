@@ -13,6 +13,8 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 - Viewer: a file the browser cannot preview is shown as a file glyph with its name, and the page lists the file size.
 
 ### Fixed
+- Invalid sharing policies block publication. The CLI accepts an explicit `--public`.
+- Direct uploads return a client error for malformed or non-multipart requests.
 - Viewer: the `delete` button is shown only to the account that owns the file. Other visitors saw it but could never use it.
 
 ## 1.0.1 (2026-11-20)
