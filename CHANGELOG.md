@@ -12,6 +12,7 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 - `DEFAULT_VISIBILITY` and `ALLOWED_VISIBILITIES` set what an upload gets and which visibilities an instance accepts. An explicit visibility the instance doesn't allow returns `403 visibility_not_allowed`.
 
 ### Changed
+- The Docker image and standalone server now target Node.js 24 LTS.
 - Viewer: `download` is the primary action. The action bar stays in view while a long file scrolls.
 - Viewer: a file the browser cannot preview is shown as a file glyph with its name, and the page lists the file size.
 

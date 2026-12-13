@@ -11,7 +11,7 @@
     "test:coverage": "vitest run --coverage",
     "test:node": "vitest run --config vitest.node.config.mts",
     "build:node": "node scripts/build-node.mjs",
-    "start:node": "node --disable-warning=ExperimentalWarning dist/server.mjs",
+    "start:node": "node dist/server.mjs",
     "test:watch": "vitest",
     "test:e2e": "E2E_LIVE=1 vitest run --config vitest.e2e.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
@@ -23,7 +23,7 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.11.3",
     "@cloudflare/workers-types": "5.20261210.1",
-    "@types/node": "^22.20.8",
+    "@types/node": "^24.19.5",
     "@vitest/coverage-istanbul": "5.1.2",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",

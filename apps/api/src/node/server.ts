@@ -11,7 +11,7 @@
  * Every other variable is the same configuration the Worker reads (see README).
  */
 import { serve } from "@hono/node-server";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import { app } from "../app";
 import { cleanupExpired } from "../lifecycle";
 import { createNodeRuntime } from "./runtime";
