@@ -33,7 +33,7 @@ Agents produce files constantly (diffs as screenshots, HTML previews, logs, vide
 ## Modules / resources
 
 - Cloudflare Worker (Hono) + D1 + R2 + Access + Turnstile (reference runtime)
-- Docker runtime: Node 22 + SQLite + local disk, same app and migrations (ADR-0005)
+- Docker runtime uses Node.js 24 with SQLite, local disk, and the shared app and migrations (ADR-0005, ADR-0008)
 - Docker adapters: GCS and S3-compatible storage, IAP identity, and BigQuery audit export (ADR-0006)
 - CLI (`packages/cli`) + hosted skill (`GET /skill.md`) + optional MCP (`POST /mcp`)
 

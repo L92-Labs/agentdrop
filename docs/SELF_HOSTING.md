@@ -35,7 +35,7 @@ change the variables at any time in **Worker → Settings → Variables**.
 
 ### Option B: from a clone
 
-Requires Node 22+ and pnpm 11 (`mise install` pins both).
+Use Node.js 24 and pnpm 11 (`mise install` pins both).
 
 ```bash
 pnpm install
@@ -185,8 +185,7 @@ docker compose up --build           # http://localhost:8787
   through Cloudflare (for example a tunnel).
 - **Cleanup:** expired files are removed every `CLEANUP_INTERVAL_MINUTES`
   (default 60).
-- **Without Docker:** `pnpm build:node`, then `DATA_DIR=./data pnpm start:node`
-  runs the same server from `apps/api/dist/server.mjs` (Node 22 or newer).
+- To run directly on Node.js 24, follow the [development instructions](../README.md#development).
 
 ## Deploy from GitHub Actions
 

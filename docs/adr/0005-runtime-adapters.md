@@ -3,6 +3,8 @@
 Date 2026-12-06 · Status accepted (phase 1) · Supersedes the "Cloudflare-only"
 rule in ADR-0001 and ADR-0003
 
+The Docker Node.js version and warning policy were updated in [ADR-0008](0008-node-24-runtime.md).
+
 ## Context
 
 Operators asked for three things. They want to run agentdrop in Docker, on

@@ -152,6 +152,8 @@ docs/               self-hosting, customizing, API, PRD, ADRs
 
 ## Development
 
+Use Node.js 24 and pnpm 11. `mise install` installs both.
+
 ```bash
 pnpm install --frozen-lockfile
 cp apps/api/.dev.vars.example apps/api/.dev.vars

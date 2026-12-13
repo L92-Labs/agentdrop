@@ -5,7 +5,7 @@ Thanks for helping. Issues and pull requests are welcome.
 ## Setup
 
 ```bash
-mise install          # Node 22 + pnpm (or install them yourself)
+mise install          # Node 24 + pnpm (or install them yourself)
 pnpm install
 cp apps/api/.dev.vars.example apps/api/.dev.vars
 pnpm dev              # http://localhost:8787
