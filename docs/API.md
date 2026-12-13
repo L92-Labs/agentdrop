@@ -96,6 +96,7 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 
 | Method | Path | Notes |
 |--------|------|-------|
+| `GET` | `/demo` | Interactive browser demo with a built-in sample and simulated expiry. Creates no artifact or share URL. |
 | `GET` | `/a/:id[?s=token]` | Viewer page (HTML). Use `/r/…` or `GET /api/v1/artifacts` for machine access. |
 | `GET` | `/a/:id/render[?s=token]` | HTML artifacts, served in a sandboxed iframe |
 | `GET` | `/r/:id/:filename[?s=token]` | Raw bytes from R2 |

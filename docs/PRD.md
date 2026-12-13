@@ -20,6 +20,7 @@ Agents produce files constantly (diffs as screenshots, HTML previews, logs, vide
 - One bearer token per machine; claim to an Access account for private/secret/password and higher quotas.
 - Fast path: CLI upload → viewer URL; Markdown with local images rewritten automatically.
 - Share controls: public (unguessable id), secret (`?s=`), password gate, expiry.
+- Interactive sample share on the home page to preview a file and simulate expiry without uploading anything.
 - Cost control: per-file, per-owner and instance-wide caps set with env vars.
 
 ## Non-goals

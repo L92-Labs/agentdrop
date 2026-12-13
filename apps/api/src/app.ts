@@ -5,7 +5,7 @@ import { resolveCorsOrigin } from "./config";
 import { errorHandler } from "./errors";
 import { logger } from "./logger";
 import { skillMarkdown } from "./lib/skill";
-import { pageApiDocs, pageError, pageLanding, wantsHtml } from "./lib/ui";
+import { pageApiDocs, pageDemo, pageError, pageLanding, wantsHtml } from "./lib/ui";
 import {
   accessLogMiddleware,
   accessMiddleware,
@@ -74,5 +74,7 @@ app.get("/skill.md", (c) => {
 app.get("/", (c) => c.html(pageLanding(c.get("config").publicBaseUrl, c.get("config").limits)));
 
 app.get("/api", (c) => c.html(pageApiDocs(c.get("config").publicBaseUrl)));
+
+app.get("/demo", (c) => c.html(pageDemo()));
 
 export type { AppEnv };

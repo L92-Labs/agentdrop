@@ -458,6 +458,17 @@ h1 {
   box-shadow: 0 1px 0 var(--border-soft) inset;
 }
 .viewer-stage-doc { background: var(--surface); }
+
+.demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.demo-controls select {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.demo-result h2 { margin: 0; }
 .viewer-stage img, .viewer-stage video {
   display: block; width: 100%; max-height: 78dvh; object-fit: contain;
   margin: 0 auto;

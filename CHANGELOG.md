@@ -5,6 +5,7 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 ## Unreleased
 
 ### Added
+- The home page links to a sample share demo at `/demo`. Preview a built-in file with a chosen expiry, then simulate the expired view.
 - Stable release tags build a numbered container image for the Node runtime.
 - Docker can store objects in GCS or S3 and optionally verify Google IAP identity and export artifact events to BigQuery.
 - Verified administrators can tune artifact visibility, counts and retention under the environment policy.
