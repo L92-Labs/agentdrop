@@ -150,11 +150,18 @@ docs/               self-hosting, customizing, API, PRD, ADRs
 ## Development
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 cp apps/api/.dev.vars.example apps/api/.dev.vars
-pnpm dev               # http://localhost:8787
 pnpm typecheck && pnpm test:coverage && pnpm test:node && pnpm test:cli
-pnpm build:node && DATA_DIR=./data pnpm start:node   # the Docker runtime, without Docker
+pnpm dev               # Workers runtime at http://localhost:8787
+```
+
+To run the Docker runtime directly on Node, use the API workspace from
+the repository root. The data directory is relative to `apps/api`.
+
+```bash
+pnpm --dir apps/api build:node
+DATA_DIR=./data pnpm --dir apps/api start:node
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Report vulnerabilities privately as
