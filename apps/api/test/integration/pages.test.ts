@@ -8,6 +8,22 @@ describe("HTML pages", () => {
     const html = await res.text();
     expect(html).toContain("agentdrop");
     expect(html).toContain("Set up this machine");
+    expect(html).toContain('href="/demo">Try the demo</a>');
+  });
+
+  it("GET /demo serves a built-in sample and expiry controls without artifact links", async () => {
+    const res = await api("/demo");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    const html = await res.text();
+    expect(html).toContain("release-notes.md");
+    expect(html).toContain("The export is ready for review.");
+    expect(html).toContain('<option selected>24 hours</option>');
+    expect(html).toContain("Preview share");
+    expect(html).toContain("Simulate expiry");
+    expect(html).toContain("Link expired");
+    expect(html).not.toMatch(/(?:href|src)="\/(?:a|r)\//);
+    expect(html).not.toContain('type="file"');
   });
 
   it("GET /api returns API docs HTML", async () => {

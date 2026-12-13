@@ -112,6 +112,11 @@ Access is free for up to 50 users. Setup takes about five minutes; see
 
 ## Use it
 
+Open `/demo` on your instance or choose **Try the demo** on its home page.
+Choose an expiry for a built-in sample, preview it, then select **Simulate
+expiry** to see the expired view. The demo runs in your browser and creates
+no artifact or share URL.
+
 ```bash
 pnpm cli:link                             # from this repo → ~/.local/bin/agentdrop
 agentdrop init https://drop.example.com   # add --enroll <token> on private instances

@@ -6,6 +6,7 @@ import { BRAND } from "../brand";
 import { setupPrompt } from "./skill";
 import { formatExpiresIn } from "./expiry";
 import { formatBytes } from "./device";
+import { renderMarkdown } from "./markdown";
 
 export { esc } from "./ui-esc";
 import { esc } from "./ui-esc";
@@ -315,6 +316,81 @@ export function setupSection(baseUrl: string): string {
       </section>`;
 }
 
+export function pageDemo(): string {
+  const sample = renderMarkdown([
+    "## Release notes",
+    "",
+    "The export is ready for review.",
+    "",
+    "- Added a CSV export to the activity report.",
+    "- Confirmed that column names match the report.",
+  ].join("\n"));
+
+  return page({
+    title: "Sample share",
+    body: `
+      <h1>Sample share</h1>
+      <p class="lead">Preview a sample file and see what viewers see when a share expires. This demo runs in your browser.</p>
+      <div class="card stack-top">
+        <p>Sample file <strong>release-notes.md</strong></p>
+        <div class="demo-controls">
+          <label for="demo-expiry">Expires after</label>
+          <select id="demo-expiry">
+            <option>1 hour</option>
+            <option selected>24 hours</option>
+            <option>7 days</option>
+          </select>
+          <button class="btn btn-primary" id="demo-open" type="button" disabled>Preview share</button>
+        </div>
+        <noscript><p class="meta-note">Enable JavaScript to use the demo.</p></noscript>
+      </div>
+
+      <section class="demo-result stack-top" id="demo-preview" aria-labelledby="demo-filename" hidden>
+        <div class="viewer-toolbar">
+          <div class="viewer-title">
+            <h2 id="demo-filename" tabindex="-1">release-notes.md</h2>
+            <div class="badge-row">
+              <span class="badge">Markdown</span>
+              <span class="badge" id="demo-expiry-label"></span>
+            </div>
+          </div>
+          <div class="viewer-actions">
+            <button class="btn btn-ghost" id="demo-expire" type="button">Simulate expiry</button>
+          </div>
+        </div>
+        <div class="viewer-stage viewer-stage-doc">${sample}</div>
+      </section>
+
+      <section class="card demo-result stack-top" id="demo-expired" aria-labelledby="demo-expired-title" hidden>
+        <h2 id="demo-expired-title" tabindex="-1">Link expired</h2>
+        <p class="meta-note">The sample file is no longer available in this preview.</p>
+      </section>
+
+      <script>
+        (() => {
+          const expiry = document.getElementById('demo-expiry');
+          const open = document.getElementById('demo-open');
+          const preview = document.getElementById('demo-preview');
+          const expired = document.getElementById('demo-expired');
+          const label = document.getElementById('demo-expiry-label');
+          open.addEventListener('click', () => {
+            label.textContent = 'Expires in ' + expiry.value;
+            expired.hidden = true;
+            preview.hidden = false;
+            document.getElementById('demo-filename').focus();
+          });
+          document.getElementById('demo-expire').addEventListener('click', () => {
+            preview.hidden = true;
+            expired.hidden = false;
+            document.getElementById('demo-expired-title').focus();
+          });
+          open.disabled = false;
+        })();
+      </script>
+    `,
+  });
+}
+
 export function pageLanding(baseUrl: string, limits: Limits): string {
   return page({
     title: "home",
@@ -327,6 +403,7 @@ export function pageLanding(baseUrl: string, limits: Limits): string {
           <p class="lead">${esc(BRAND.heroLead)}</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#setup">Set up this machine</a>
+            <a class="btn btn-ghost" href="/demo">Try the demo</a>
             <a class="btn btn-ghost" href="/dashboard">Dashboard</a>
             <a class="btn btn-ghost" href="/api">API</a>
           </div>
