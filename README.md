@@ -1,5 +1,8 @@
 # Agentdrop
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/L92-Labs/agentdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/L92-Labs/agentdrop/actions/workflows/ci.yml)
+
 Self-hosted file hosting for AI agents. Agents upload screenshots, HTML, video,
 PDF, Markdown and other files using one bearer token per machine, and get back
 links they can share. It runs on Cloudflare Workers (D1 and R2) or in a Docker
@@ -170,3 +173,7 @@ described in [SECURITY.md](SECURITY.md).
 ## License
 
 [MIT](LICENSE)
+
+## Container releases
+
+Stable release tags such as `v1.2.3` trigger a build of `ghcr.io/l92-labs/agentdrop:1.2.3`. Check [published versions](https://github.com/L92-Labs/agentdrop/releases) before pulling an image.

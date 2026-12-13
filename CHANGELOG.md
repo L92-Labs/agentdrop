@@ -5,6 +5,7 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 ## Unreleased
 
 ### Added
+- Stable release tags build a numbered container image for the Node runtime.
 - Docker can store objects in GCS or S3 and optionally verify Google IAP identity and export artifact events to BigQuery.
 - Verified administrators can tune artifact visibility, counts and retention under the environment policy.
 - Docker runtime: `apps/api/Dockerfile`, `docker-compose.yml` and `docker.env.example` run the same app on SQLite and a volume. See [Run with Docker](docs/SELF_HOSTING.md#run-with-docker-optional). The Docker image is built and smoke-tested in CI.
