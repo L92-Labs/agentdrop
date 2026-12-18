@@ -5,6 +5,7 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 ## Unreleased
 
 ### Added
+- The dashboard now searches all active artifacts, including files beyond the previous 200-file limit. Filter by visibility, sort by date, expiry or size, and bookmark a results page. Cards show file sizes.
 - The home page links to a sample share demo at `/demo`. Preview a built-in file with a chosen expiry, then simulate the expired view.
 - Stable release tags build a numbered container image for the Node runtime.
 - Docker can store objects in GCS or S3 and optionally verify Google IAP identity and export artifact events to BigQuery.

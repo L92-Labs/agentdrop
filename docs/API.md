@@ -112,6 +112,13 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 | `GET` | `/api/v1/account` | Devices, artifacts, limits and usage for the signed-in account |
 | `GET` | `/dashboard` | Dashboard. Under `/dashboard/…`: artifact delete, share rotate/revoke, expiry `PATCH`, and device revoke. |
 
+The dashboard lists active artifacts for the signed-in account, 24 per page.
+Use `q` for a literal substring of the title or filename (up to 200 characters,
+ASCII case-insensitive), `visibility` for `all`, `public`, `private` or `secret`,
+and `sort` for `newest` (default), `expiry` (soonest) or `size` (largest).
+Pages start at 1. For example, `/dashboard?q=report&visibility=private&sort=size&page=2`.
+Search terms appear in the URL and browser history.
+
 ## MCP
 
 `POST /mcp` speaks JSON-RPC (MCP `initialize`, `tools/list`, `tools/call`)

@@ -224,7 +224,7 @@ describe("ui", () => {
     const html = pageDashboard("u@test.com", [], [artifact({ id: "art_s", visibility: "secret" })]);
     expect(html).toContain('<div class="manage-group" data-share-group>');
     expect(html).toContain('data-share-action="rotate"');
-    expect(html).toContain("card.querySelector('[data-share-group]')");
+    expect(html).toContain('data-share-action="revoke"');
   });
 
   it("each artifact card has exactly one primary link: open", () => {
