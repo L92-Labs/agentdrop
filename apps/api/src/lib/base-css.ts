@@ -4,7 +4,7 @@ const { colors, fonts } = BRAND;
 
 export const baseStyles = `
 :root{
-  --ink:${colors.text};--paper:${colors.bg};--cream:${colors.surface};
+  --field-edge:#787970;--ink:${colors.text};--paper:${colors.bg};--cream:${colors.surface};
   --lemon:${colors.accent};--moss:${colors.link};--quiet:${colors.textMuted};--stroke:${colors.border};
   --ease:cubic-bezier(.23,.84,.24,1);--display:${fonts.display};--mono:${fonts.mono}
 }
@@ -32,9 +32,9 @@ header{border-bottom:1px solid #19192024}
 .bar,.row,nav,.brand,.identity,.actions,.avatar,.save,.user,.figure,.tool{display:flex;align-items:center}
 .bar,.row{justify-content:space-between;gap:16px}
 .bar{min-height:92px;display:grid;grid-template-columns:1fr auto 1fr}
-.brand{font-size:32px;font-weight:800;gap:9px;letter-spacing:-.065em}
+.brand{min-width:0;overflow-wrap:anywhere;font-size:32px;font-weight:800;gap:9px;letter-spacing:-.065em}
 .brand svg{width:43px}
-nav{padding:4px;border-radius:50px;background:#eaeae1;box-shadow:inset 0 0 0 1px #1919200a;gap:3px}
+nav{flex-wrap:wrap;padding:4px;border-radius:50px;background:#eaeae1;box-shadow:inset 0 0 0 1px #1919200a;gap:3px}
 nav a{min-height:39px;font-size:14px;padding:0 18px;color:#585953}
 nav a[aria-current]{color:var(--cream);background:var(--ink);box-shadow:0 3px 7px #1919201a}
 nav a[aria-current] svg{color:var(--lemon)}
