@@ -2,8 +2,16 @@ import { baseStyles } from "./base-css";
 
 export const workspaceStyles = `
 ${baseStyles}
-.identity{gap:12px;justify-self:end;font-size:14px;font-weight:720}
+.identity{gap:10px;justify-self:end;max-width:100%;font-size:14px;font-weight:720}
 .identity small{font-size:12px}
+.identity .topbar-logout{flex:none;white-space:nowrap;text-transform:none;min-height:44px}
+.identity .topbar-logout:hover{background:var(--cream)}
+@media(max-width:1190px){
+  .identity .topbar-logout{width:44px;padding:0}
+  .topbar-logout span{display:none}
+}
+@media(min-width:681px) and (max-width:740px){.bar{gap:8px}.bar nav a{padding-inline:9px}.bar .brand{font-size:28px}}
+@media(max-width:455px){.identity .account-name{display:none}}
 .avatar{width:38px;height:38px;border-radius:50%;justify-content:center;background:var(--lemon);border:1px solid #1919201f;font-size:14px;font-weight:800;flex:none}
 .intro{margin:44px auto 36px;gap:16px;display:flex;align-items:center;justify-content:space-between}
 .intro p{margin-top:8px;font-size:16px}
@@ -90,12 +98,12 @@ select{font-weight:650;appearance:auto;width:auto;background:var(--cream)}
 .thirds{grid-template-columns:repeat(2,minmax(0,1fr))}.person{grid-template-columns:1.7fr 1fr 1fr auto;gap:14px}
 }
 @media(max-width:845px){
-.layout{display:flex;flex-direction:column-reverse;gap:19px}.layout>*{width:100%}aside{position:static}.snapshot{display:flex;align-items:center}.art{width:38%;max-height:218px}.storage{flex:1;padding:18px 24px}.figure{margin:7px 0 10px}.storedLink{margin-top:15px}.identity>div:last-child{display:none}
+.layout{display:flex;flex-direction:column-reverse;gap:19px}.layout>*{width:100%}aside{position:static}.snapshot{display:flex;align-items:center}.art{width:38%;max-height:218px}.storage{flex:1;padding:18px 24px}.figure{margin:7px 0 10px}.storedLink{margin-top:15px}.account-name{display:none}
 .person{grid-template-columns:minmax(0,1.65fr) 1fr auto}.person .optional{display:none}
 }
 @media(max-width:680px){
 
-.identity>div:last-child{display:block;font-size:12px}.identity small{font-size:11px}.avatar{width:34px;height:34px;font-size:12px}.identity{gap:8px}
+.account-name{display:block;font-size:12px}.identity small{font-size:11px}.avatar{width:34px;height:34px;font-size:12px}.identity{gap:8px}
 .intro{margin:24px 0 20px;display:grid;grid-template-columns:1fr auto;gap:9px}.intro>div:first-child{display:contents}.intro p{grid-row:2;grid-column:1/-1;font-size:14px;margin:0}
 .intro h1 svg{flex-shrink:0}.save{font-size:13px;min-height:40px;padding:0 15px;gap:6px}.save svg{width:16px}
 .card{padding:20px 15px}.frame{padding:4px;border-radius:23px}.frame+.frame{margin-top:16px}.card,.snapshot{border-radius:19px}h2{font-size:24px}
@@ -110,12 +118,13 @@ select{font-weight:650;appearance:auto;width:auto;background:var(--cream)}
 .person{grid-template-columns:minmax(0,1fr) auto;gap:15px 12px}.person>.user{grid-column:1/-1}.person .optional{display:block;grid-column:1/-1;font-size:13px}.person button{grid-column:2;grid-row:2}.user strong{font-size:15px}.user{gap:10px}
 }
 @media(max-width:365px){
-.mode i,.identity>div:last-child,.intro .save svg{display:none}.storage .row span:last-child{display:none}.intro .save{padding:0 12px;font-size:12px}.snapshot .art{width:36%}.bottom{flex-wrap:wrap}
+.mode i,.intro .save svg{display:none}.storage .row span:last-child{display:none}.intro .save{padding:0 12px;font-size:12px}.snapshot .art{width:36%}.bottom{flex-wrap:wrap}
 }
 @media(forced-colors:active){.toggle input,.radio input{appearance:auto}input:before{display:none}}
 
 .identity,.identity>div{min-width:0}
-.identity span{display:block;overflow:hidden;text-overflow:ellipsis;max-width:190px;white-space:nowrap}
+@media(min-width:846px){.bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
+.account-name span{display:block;overflow:hidden;text-overflow:ellipsis;max-width:190px;white-space:nowrap}
 .intro p{overflow-wrap:anywhere}
 .intro>div{min-width:0}
 .fields label{min-width:0}
@@ -187,7 +196,7 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .t-doc.pdf .h{background:#e1553b}
 .t-web .bd .blk{height:90px}
 .t-web .bd i:nth-child(odd){width:76%}
-@media(max-width:900px){.identity span{max-width:112px}.person{grid-template-columns:minmax(0,1.6fr) 1fr auto}.person .optional{display:none}}
+@media(max-width:900px){.account-name span{max-width:112px}.person{grid-template-columns:minmax(0,1.6fr) 1fr auto}.person .optional{display:none}}
 @media(max-width:680px){
   .person{grid-template-columns:minmax(0,1fr) auto}.person .optional{display:block}
   .stat-row>div{padding:15px 10px}.stat-label{font-size:12px}.stat-value{font-size:clamp(17px,4.9vw,23px)}
@@ -200,6 +209,5 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
   .artifact-actions .btn{font-size:13px;padding:0 7px}
   .intro{gap:4px}.intro .save{padding-inline:11px}
 
-  .identity span{max-width:92px}
 }
 `;

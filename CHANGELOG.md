@@ -4,9 +4,6 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
-### Changed
-- Share viewers, password prompts, home, API docs, demo, device flows and error pages now use the dashboard design.
-
 ### Added
 - Settings now shows instance storage alongside visibility and limits. Search Users by email, filter by role and edit quotas in place.
 - Artifact cards show file previews and remaining lifetime. Sort by name or oldest upload in addition to the existing orders.
@@ -20,6 +17,8 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 - `DEFAULT_VISIBILITY` and `ALLOWED_VISIBILITIES` set what an upload gets and which visibilities an instance accepts. An explicit visibility the instance doesn't allow returns `403 visibility_not_allowed`.
 
 ### Changed
+- Cloudflare Access logout now appears beside the account in the header on Artifacts, Settings and Users.
+- Share viewers, password prompts, home, API docs, demo, device flows and error pages now use the dashboard design.
 - The Docker image and standalone server now target Node.js 24 LTS.
 - Viewer: `download` is the primary action. The action bar stays in view while a long file scrolls.
 - Viewer: a file the browser cannot preview is shown as a file glyph with its name, and the page lists the file size.

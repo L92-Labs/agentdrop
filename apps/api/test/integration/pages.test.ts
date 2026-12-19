@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { api } from "../helpers";
 
 describe("HTML pages", () => {
+  it("keeps the shared design on browser errors and plain text for scripts", async () => {
+    const browser = await api("/dashboard/settings", { headers: { Accept: "text/html" } });
+    expect(browser.status).toBe(403);
+    expect(await browser.text()).toContain('href="/assets/workspace-fonts-v1.css"');
+    expect(await (await api("/dashboard/settings")).text()).toBe("Forbidden");
+  });
+
   it("GET / returns landing HTML", async () => {
     const res = await api("/", { headers: { Accept: "text/html" } });
     expect(res.status).toBe(200);

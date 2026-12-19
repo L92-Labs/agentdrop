@@ -50,13 +50,13 @@ ${pageHeader(`<nav aria-label="Workspace">
     ${tab("Artifacts", "/dashboard", "box")}
     ${opts.admin ? "" : '<a href="#devices">Devices</a>'}
   </nav>`, `<div class="identity"><div class="avatar" aria-hidden="true">${initials(opts.email)}</div>
-    <div><span title="${esc(opts.email)}">${esc(opts.email)}</span><small>${opts.admin ? "Administrator" : "Member"}</small></div>
+    <div class="account-name"><span title="${esc(opts.email)}">${esc(opts.email)}</span><small>${opts.admin ? "Administrator" : "Member"}</small></div>
+    ${opts.logoutUrl ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}" title="Log out" aria-label="Log out">${icon("logout")}<span>Log out</span></a>` : ""}
   </div>`)}
 <main class="wrap">
   <div class="intro"><div><h1>${opts.title}${sparks}</h1><p>${opts.description}</p></div>${opts.action ?? ""}</div>
   ${opts.body}
   <footer class="foot row"><a href="/api">API documentation</a>
-    ${opts.logoutUrl ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}">Log out</a>` : ""}
     <b>${brand}</b>
   </footer>
 </main>${opts.script}</body></html>`;

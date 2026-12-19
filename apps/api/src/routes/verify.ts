@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { pageVerify } from "../lib/ui";
+import { formError, pageVerify } from "../lib/ui";
 import { verifyTurnstile } from "../lib/turnstile-core";
 import type { AppContext } from "../middleware";
 
@@ -7,6 +7,9 @@ export const verifyRoutes = new Hono<AppContext>();
 
 verifyRoutes.use("/verify/*", async (c, next) => {
   if (!c.get("config").turnstileEnabled) {
+    if (c.req.method === "GET" && c.req.header("Accept")?.includes("text/html")) {
+      return formError(c, "Verification is not enabled on this instance.", 404);
+    }
     return c.json({ ok: false, error: "turnstile_not_configured" }, 404);
   }
   await next();
@@ -17,7 +20,7 @@ verifyRoutes.get("/verify/:deviceId", async (c) => {
   const device = await c.env.DB.prepare("SELECT id FROM devices WHERE id = ?")
     .bind(deviceId)
     .first();
-  if (!device) return c.text("Unknown device", 404);
+  if (!device) return formError(c, "Unknown device", 404);
 
   return c.html(pageVerify(c.env.TURNSTILE_SITE_KEY ?? "", `/verify/${deviceId}`));
 });

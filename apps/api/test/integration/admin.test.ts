@@ -27,6 +27,13 @@ describe("first admin and account quotas", () => {
     const admins = await api(path + "?tab=users&role=admin", { accessJwt: admin });
     const directory = await admins.text();
     expect(directory).toContain('Edit quota for first@test.com');
+    const gallery = await (await api("/dashboard", { accessJwt: admin })).text();
+    for (const screen of [html, directory, gallery]) {
+      const header = screen.split("</header>")[0];
+      expect(header).toContain('class="identity"');
+      expect(header).toContain('href="https://test.cloudflareaccess.com/cdn-cgi/access/logout?returnTo=http%3A%2F%2Flocalhost"');
+      expect(screen.split("</header>")[1]).not.toContain("Log out");
+    }
     expect(directory).not.toContain("second@test.com");
     const members = await api(path + "?tab=users&role=member&q=SecOnd", { accessJwt: admin });
     expect(await members.text()).toContain('Edit quota for second@test.com');

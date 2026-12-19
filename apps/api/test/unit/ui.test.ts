@@ -101,7 +101,8 @@ describe("ui", () => {
     expect(html).toContain("setExpiry");
     expect(html).toContain(">7d</button>");
     expect(html).toContain(">expire</button>");
-    expect(html).toContain('<a class="btn btn-ghost topbar-logout"');
+    expect(html.split("</header>")[0]).toContain('<a class="btn btn-ghost topbar-logout"');
+    expect(pageDashboard("member@test.com", [], [])).not.toContain('aria-label="Log out"');
   });
 
   it("pageViewer shows delete only when the viewer can delete", () => {

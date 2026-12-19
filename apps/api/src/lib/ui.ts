@@ -1,5 +1,7 @@
 /** Server-rendered UI (Worker HTML pages). Branding comes from src/brand.ts. */
 
+import type { Context } from "hono";
+import type { AppContext } from "../middleware";
 import { fontLink, pageHeader, workspacePage } from "./workspace";
 import { icon, sparks } from "./workspace-art";
 import { actionScript } from "./ui-actions";
@@ -698,6 +700,13 @@ curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
       </div>
     `,
   });
+}
+
+/** Preserve text responses for scripts that submit forms without a browser. */
+export function formError(c: Context<AppContext>, message: string, status: 400 | 401 | 403 | 404) {
+  if (!c.req.header("Accept")?.includes("text/html")) return c.text(message, status);
+  const title = { 400: "Check your input", 401: "Sign in required", 403: "Access denied", 404: "Not found" }[status];
+  return c.html(pageError(title, message, status), status);
 }
 
 export function pageError(title: string, message: string, code?: number): string {
