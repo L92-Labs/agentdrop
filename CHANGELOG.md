@@ -17,6 +17,7 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 - `DEFAULT_VISIBILITY` and `ALLOWED_VISIBILITIES` set what an upload gets and which visibilities an instance accepts. An explicit visibility the instance doesn't allow returns `403 visibility_not_allowed`.
 
 ### Changed
+- Viewer titles expand without nested scrolling. Tablet roles remain visible, and password feedback identifies the affected field.
 - Admin forms keep edits on rejection. Gallery actions identify targets and warn before shortening a lifetime.
 - Cloudflare Access logout now appears beside the account in the header on Artifacts, Settings and Users.
 - Share viewers, password prompts, home, API docs, demo, device flows and error pages now use the dashboard design.

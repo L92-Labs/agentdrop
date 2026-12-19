@@ -1,5 +1,18 @@
 export const actionScript = `<div class="toast" id="toast" role="status" aria-live="polite">copied</div>
   <script>
+    const titleToggle = document.getElementById('title-toggle');
+    if (titleToggle && window.ResizeObserver) {
+      const heading = document.getElementById('file-title');
+      heading.classList.add('collapsed');
+      new ResizeObserver(() => {
+        if (heading.classList.contains('collapsed')) titleToggle.hidden = heading.scrollHeight <= heading.clientHeight + 1;
+      }).observe(heading);
+      titleToggle.onclick = () => {
+        const collapsed = heading.classList.toggle('collapsed');
+        titleToggle.setAttribute('aria-expanded', String(!collapsed));
+        titleToggle.textContent = collapsed ? 'Show full title' : 'Collapse title';
+      };
+    }
     function copyText(t) {
       if (!navigator.clipboard) return prompt('Copy this link or text', t);
       navigator.clipboard.writeText(t).then(function() {

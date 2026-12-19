@@ -36,7 +36,7 @@ function visibilityTable(config: Config, base: Config) {
 
 function storagePanel(used: number, max: number) {
   const pct = max ? Math.round(used / max * 100) : 0;
-  return `<aside aria-label="Instance capacity"><div class="frame"><div class="snapshot">
+  return `<section class="capacity" aria-label="Instance capacity"><div class="frame"><div class="snapshot">
     ${parachute}
     <div class="storage"><h2>Instance storage</h2>
       <div class="figure"><strong class="amount">${formatBytes(used)}</strong><span>${max ? "of " + formatBytes(max) : "Unlimited"}</span></div>
@@ -44,7 +44,7 @@ function storagePanel(used: number, max: number) {
         <div class="row"><span>${pct}% used</span><span>${formatBytes(Math.abs(max - used))} ${used > max ? "over quota" : "free"}</span></div>` : ""}
       <a class="storedLink" href="/dashboard">View artifacts<i>${icon("arrow")}</i></a>
     </div>
-  </div></div></aside>`;
+  </div></div></section>`;
 }
 
 export function settingsForm(config: Config, base: Config, used: number) {
@@ -54,23 +54,24 @@ export function settingsForm(config: Config, base: Config, used: number) {
     const days = key.toLowerCase().includes("retention");
     const unit = scale === MB ? "MB" : days ? "days" : key === "maxArtifacts" ? "files" : "uploads";
     const min = kind !== "positive" ? 0 : scale === MB ? 1 / MB : days ? 0.000001 : 1;
-    return `<label>${label.replace(/ \((MB|days)\)$/, "")}
-      <span class="input"><input name="${key}" type="number" required min="${min}" step="${days || scale === MB ? "any" : 1}"
-        ${unlimited ? "" : `max="${max}"`} value="${config.limits[key] / scale}"><em>${unit}</em></span>
-      <small>Environment · ${unlimited ? "Unlimited" : max}</small></label>`;
+    return `<div class="field"><label for="limit-${key}">${label.replace(/ \((MB|days)\)$/, "")}
+      <span class="input"><input id="limit-${key}" aria-describedby="cap-${key}" name="${key}" type="number" required min="${min}" step="${days || scale === MB ? "any" : 1}"
+        ${unlimited ? "" : `max="${max}"`} value="${config.limits[key] / scale}"><em>${unit}</em></span></label>
+      <small id="cap-${key}">Environment limit · ${unlimited ? "Unlimited" : max}</small></div>`;
   });
   function group(title: string, description: string, controls: string[]) {
     return `<section class="frame"><div class="card"><h2>${title}</h2><p>${description}</p>
       <div class="fields${controls.length === 3 ? " thirds" : ""}">${controls.join("")}</div></div></section>`;
   }
   return `<section id="settings" aria-label="Artifact settings"><div class="layout">
+    ${storagePanel(used, config.limits.maxTotalStorageBytes)}
     <form id="policy" method="post" action="${settingsPath}">
     ${visibilityTable(config, base)}
     ${group("Storage and files", "Set size and count limits for active artifacts. Zero restores the storage or count limit from the environment.", inputs.slice(0,4))}
     ${group("Retention", "Set how long new uploads stay available. Existing expiry dates stay unchanged.", inputs.slice(4,7))}
     ${group("Upload limits", "Zero blocks new or verified devices. Linked device overrides take precedence.", inputs.slice(7))}
     <div class="row bottom"><button name="reset" value="true" formnovalidate>${icon("reset")}Reset to environment</button>${saveButton}</div>
-    </form>${storagePanel(used, config.limits.maxTotalStorageBytes)}
+    </form>
   </div></section>`;
 }
 

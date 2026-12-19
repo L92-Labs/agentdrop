@@ -497,7 +497,8 @@ export function pageViewer(opts: {
     body: `
       <div class="viewer-toolbar">
         <div class="viewer-title">
-          <h1>${esc(title)}</h1>
+          <h1 id="file-title">${esc(title)}</h1>
+          <button type="button" id="title-toggle" aria-controls="file-title" aria-expanded="false" hidden>Show full title</button>
           <div class="badge-row">
             ${visibilityBadge(visibility)}
             ${lock}
@@ -524,7 +525,7 @@ export function pagePasswordGate(opts: {
   error?: string;
 }): string {
   const action = `/a/${esc(opts.id)}/unlock${opts.secretQs ?? ""}`;
-  const err = opts.error ? `<p class="error">${esc(opts.error)}</p>` : "";
+  const err = opts.error ? `<p class="error" id="password-error" role="alert">${esc(opts.error)}</p>` : "";
   return page({
     title: "password required",
     narrow: true,
@@ -535,7 +536,7 @@ export function pagePasswordGate(opts: {
         ${err}
         <form method="POST" action="${action}">
           <label class="sr-only" for="pw">Password</label>
-          <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus placeholder="Password"/>
+          <input id="pw"${opts.error ? ' aria-invalid="true" aria-describedby="password-error"' : ""} name="password" type="password" autocomplete="current-password" required autofocus placeholder="Password"/>
           <button class="btn btn-primary btn-block" type="submit">Unlock</button>
         </form>
       </div>
@@ -564,7 +565,7 @@ export function pageLinkSuccess(): string {
     title: "linked",
     narrow: true,
     body: `
-      <div class="notice"><strong>Device linked.</strong> You can close this tab — the machine will see claimed status on its next request.</div>
+      <h1>Device linked</h1><p class="lead">You can close this tab. Your machine will connect on its next request.</p>
       <a class="btn btn-ghost btn-block stack-top" href="/dashboard">Go to dashboard</a>
     `,
   });

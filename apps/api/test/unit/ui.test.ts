@@ -201,6 +201,9 @@ describe("ui", () => {
   it("password gate renders the share title and unlock form without file badges", () => {
     const html = pagePasswordGate({ id: "art_x", title: "Shared document" });
     expect(html).toContain("<h1>Shared document</h1>");
+    expect(pagePasswordGate({ id: "art_x", title: "t", error: "Wrong password" })).toContain('aria-invalid="true" aria-describedby="password-error"');
+    expect(viewer("image/png")).toContain('aria-controls="file-title"');
+    expect(pageLinkSuccess()).toContain("<h1>Device linked</h1>");
     expect(html).toContain('<form method="POST" action="/a/art_x/unlock">');
     expect(html).not.toContain('class="badge-row"');
   });
