@@ -17,8 +17,13 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       panel.hidden = !open;
     }
+    function targetName(btn) {
+      const card = btn.closest('.artifact-card');
+      if (card) return card.querySelector('.artifact-name').textContent + ' (' + card.querySelector('.card-file').textContent + ')';
+      return document.querySelector('.viewer-title h1').textContent;
+    }
     function deleteArtifact(id, btn) {
-      if (!id || !confirm('Delete this artifact permanently?')) return Promise.resolve(false);
+      if (!id || !confirm('Permanently delete ' + targetName(btn) + '?')) return Promise.resolve(false);
       if (btn) btn.disabled = true;
       return fetch('/dashboard/artifacts/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' })
         .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
@@ -43,7 +48,7 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
       });
     }
     function revokeDevice(id, btn) {
-      if (!id || !confirm('Revoke this device? Its token will stop working immediately.')) return;
+      if (!id || !confirm('Revoke ' + btn.closest('.device-row').querySelector('.device-name').innerText + '? Its token will stop working immediately.')) return;
       if (btn) btn.disabled = true;
       fetch('/dashboard/devices/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' })
         .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
@@ -65,7 +70,7 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
       var msg = action === 'rotate'
         ? 'Rotate secret link? Old ?s= URLs will stop working.'
         : 'Revoke secret link? Artifact becomes private (Access/device only).';
-      if (!confirm(msg)) return;
+      if (!confirm(targetName(btn) + ': ' + msg)) return;
       if (btn) btn.disabled = true;
       fetch('/dashboard/artifacts/' + encodeURIComponent(id) + '/share/' + action, {
         method: 'POST',
@@ -101,7 +106,11 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
     }
     function setExpiry(id, expires, btn) {
       if (!id || !expires) return;
-      if (expires === 'now' && !confirm('Expire this artifact now? It will disappear from the viewer.')) return;
+      const current = Date.parse(btn.closest('.artifact-card').querySelector('time').dateTime);
+      const proposed = expires === 'now' ? Date.now() : Date.now() + parseInt(expires, 10) * 86400000;
+      const change = expires === 'now' ? 'Expire now and disable the link for ' :
+        'Shorten expiry to ' + new Date(proposed).toLocaleString() + ' for ';
+      if ((expires === 'now' || proposed < current) && !confirm(change + targetName(btn) + '?')) return;
       if (btn) btn.disabled = true;
       fetch('/dashboard/artifacts/' + encodeURIComponent(id), {
         method: 'PATCH',

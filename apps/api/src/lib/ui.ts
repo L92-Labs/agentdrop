@@ -353,11 +353,11 @@ function artifactCard(a: DashboardArtifact): string {
     <div class="manage-panel" id="${esc(panelId)}" hidden>
       ${shareGroup}
       <div class="manage-group">
-        <span class="manage-label">expiry</span>
+        <span class="manage-label">Expires <time datetime="${esc(a.expires_at)}">${esc(a.expires_at.replace("T", " ").slice(0,16))} UTC</time></span>
         <div class="manage-row">
-          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '7d', this)">7d</button>
-          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '30d', this)">30d</button>
-          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">expire</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '7d', this)">Expire in 7 days</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '30d', this)">Expire in 30 days</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">Expire now</button>
         </div>
       </div>
       <button class="btn btn-danger btn-block" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">delete</button>
@@ -382,7 +382,7 @@ export function pageDashboard(
             return `<div class="device-row">
               <span class="badge">device</span>
               <span class="device-name">${name}</span>
-              <button class="btn btn-danger" type="button" data-device-id="${esc(d.id)}" onclick="revokeDevice(this.dataset.deviceId, this)">revoke</button>
+              <button class="btn btn-danger" type="button" aria-label="Revoke ${esc(d.label || d.id)}" data-device-id="${esc(d.id)}" onclick="revokeDevice(this.dataset.deviceId, this)">revoke</button>
             </div>`;
           })
           .join("")
@@ -413,6 +413,7 @@ export function pageDashboard(
         ${storageHtml}
       </div>
       ${browse && (total || browse.q || browse.visibility !== "all") ? artifactToolbar(browse) : ""}
+      ${storage?.max && storage.used >= storage.max ? `<p class="quota-warning" role="status">${storage.used > storage.max ? "Over quota" : "Storage full"}. Remove files or request more storage before uploading. Existing shares still work.</p>` : ""}
       ${artifactHtml}
       ${browse ? artifactPagination(browse) : ""}
       <section id="devices" class="frame"><div class="card">

@@ -4,6 +4,9 @@ export const workspaceStyles = `
 ${baseStyles}
 .identity{gap:10px;justify-self:end;max-width:100%;font-size:14px;font-weight:720}
 .identity small{font-size:12px}
+.form-error,.quota-warning{background:#ffe0d7;color:#792517;padding:14px 18px;border-radius:14px;margin-bottom:18px}
+.input:has([aria-invalid]){outline:2px solid #963621}
+form[aria-busy] .save{opacity:.6;cursor:progress}
 .identity .topbar-logout{flex:none;white-space:nowrap;text-transform:none;min-height:44px}
 .identity .topbar-logout:hover{background:var(--cream)}
 @media(max-width:1190px){
@@ -175,7 +178,7 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .manage-group{display:grid;gap:8px}
 .manage-label{font:650 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--quiet)}
 .manage-row{display:flex;flex-wrap:wrap;gap:6px}
-.manage-row .btn{flex:1;padding:0 6px}
+.manage-row .btn{flex:1 1 110px;padding:6px 8px;text-transform:none}
 #devices{margin-top:40px}
 .device-row{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--stroke)}
 .device-row:last-child{border-bottom:0}
