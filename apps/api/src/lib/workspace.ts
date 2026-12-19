@@ -3,6 +3,17 @@ import { esc } from "./ui-esc";
 import { icon, mark, sparks } from "./workspace-art";
 import { workspaceStyles } from "./workspace-css";
 
+export const brand = BRAND.name === "agentdrop" ? "Agentdrop" : esc(BRAND.name);
+export const fontLink = BRAND.fontsUrl ? `<link rel="stylesheet" href="${esc(BRAND.fontsUrl)}">` : "";
+
+export function pageHeader(nav: string, account = "") {
+  return `<header><div class="wrap bar">
+    <a class="brand" href="/">${mark}${brand}</a>
+    ${nav}
+    ${account}
+  </div></header>`;
+}
+
 export const settingsPath = "/dashboard/settings";
 
 export function initials(email: string) {
@@ -25,26 +36,22 @@ export function workspacePage(opts: {
   function tab(name: Screen, href: string, symbol: Parameters<typeof icon>[0]) {
     return `<a href="${href}"${name === opts.title ? ' aria-current="page"' : ""}>${icon(symbol)}${name}</a>`;
   }
-  const brand = BRAND.name === "agentdrop" ? "Agentdrop" : esc(BRAND.name);
+
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin">
 <title>${opts.title} · ${brand}</title>
-<link rel="stylesheet" href="/assets/workspace-fonts-v1.css">
+${fontLink}
 <style>${workspaceStyles}</style></head>
 <body>
-<header><div class="wrap bar">
-  <a class="brand" href="/">${mark}${brand}</a>
-  <nav aria-label="Workspace">
+${pageHeader(`<nav aria-label="Workspace">
     ${opts.admin ? tab("Settings", settingsPath, "settings") + tab("Users", settingsPath + "?tab=users", "users") : ""}
     ${tab("Artifacts", "/dashboard", "box")}
     ${opts.admin ? "" : '<a href="#devices">Devices</a>'}
-  </nav>
-  <div class="identity"><div class="avatar" aria-hidden="true">${initials(opts.email)}</div>
+  </nav>`, `<div class="identity"><div class="avatar" aria-hidden="true">${initials(opts.email)}</div>
     <div><span title="${esc(opts.email)}">${esc(opts.email)}</span><small>${opts.admin ? "Administrator" : "Member"}</small></div>
-  </div>
-</div></header>
+  </div>`)}
 <main class="wrap">
   <div class="intro"><div><h1>${opts.title}${sparks}</h1><p>${opts.description}</p></div>${opts.action ?? ""}</div>
   ${opts.body}

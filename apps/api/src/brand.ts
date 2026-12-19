@@ -18,31 +18,20 @@ export const BRAND = {
   heroTitle: "Files from your agents, hosted properly.",
   heroLead:
     "Screenshots, HTML, PDFs, binaries — uploaded via curl or MCP. One bearer token per machine. Unlisted links by default.",
-  /** Google Fonts stylesheet URL, or "" to use system fonts only. */
-  fontsUrl:
-    "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&display=swap",
+  /** Same-origin stylesheet with bundled fonts. Empty uses system fallbacks. */
+  fontsUrl: "/assets/workspace-fonts-v1.css",
   fonts: {
-    display: "'Fraunces', Georgia, 'Times New Roman', serif",
-    body: "'DM Sans', system-ui, sans-serif",
-    mono: "'IBM Plex Mono', ui-monospace, monospace",
+    display: "Bricolage,system-ui,sans-serif",
+    body: "Manrope,system-ui,sans-serif",
+    mono: "ui-monospace,'Courier New',monospace",
   },
-  /** Dark theme palette (CSS colors). */
   colors: {
-    bg: "#0c0b09",
-    surface: "#151311",
-    surface2: "#1c1916",
-    border: "#2c2824",
-    borderSoft: "#221f1c",
-    text: "#f3ece4",
-    textMuted: "#a69b90",
-    textFaint: "#6b635c",
-    accent: "#c8795a",
-    accentHover: "#d4896a",
-    accentDim: "rgba(200, 121, 90, 0.14)",
-    accentOn: "#0c0b09",
-    link: "#ddb89e",
-    success: "#7aab82",
-    warning: "#c9a04a",
-    danger: "#c96a6a",
+    bg: "#f8f7ef",
+    surface: "#fffef9",
+    border: "#deded4",
+    text: "#191920",
+    textMuted: "#636460",
+    accent: "#c3f655",
+    link: "#375b23",
   },
 } as const;

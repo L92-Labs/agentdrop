@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+### Changed
+- Share viewers, password prompts, home, API docs, demo, device flows and error pages now use the dashboard design.
+
 ### Added
 - Settings now shows instance storage alongside visibility and limits. Search Users by email, filter by role and edit quotas in place.
 - Artifact cards show file previews and remaining lifetime. Sort by name or oldest upload in addition to the existing orders.
