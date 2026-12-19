@@ -66,7 +66,8 @@ code{font-size:.93em}
 .viewer-title h1.collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #title-toggle{padding:0;text-decoration:underline;color:var(--moss)}
 .viewer-toolbar:has(#title-toggle[aria-expanded=true]){position:static}
-.viewer-actions{flex-shrink:0}
+.viewer-actions{flex-shrink:0;max-width:100%}
+@media(min-width:681px){.viewer-actions{max-width:52%;justify-content:flex-end}}
 .badge-row{margin-top:12px;gap:6px}
 .viewer-stage{background:var(--cream);border-radius:20px;border:1px solid var(--stroke);overflow:hidden}
 .viewer-stage>img,.viewer-stage>video{display:block;margin:auto;max-width:100%;height:auto}

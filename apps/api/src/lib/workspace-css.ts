@@ -169,7 +169,7 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .ext{position:absolute;left:12px;bottom:10px;font:700 12px/1 var(--mono);padding:5px 8px;border-radius:7px;background:var(--cream);color:var(--ink);border:1px solid var(--stroke);text-transform:uppercase}
 .card-body{padding:18px 16px;min-width:0}
 .artifact-name,.card-file{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.artifact-name{font-size:16px;font-weight:800;letter-spacing:-.02em}
+.artifact-name{font-family:inherit;line-height:1.5;font-size:16px;font-weight:800;letter-spacing:-.02em}
 .card-file{font:500 12px/1.5 var(--mono);color:var(--quiet);margin-top:3px}
 .artifact-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:15px 0}
 .artifact-expiry{font-size:13px;color:var(--quiet)}
@@ -186,7 +186,7 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .manage-row{display:flex;flex-wrap:wrap;gap:6px}
 .manage-row .btn{flex:1 1 110px;padding:6px 8px;text-transform:none}
 #devices{margin-top:40px}
-.device-row{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--stroke)}
+.device-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--stroke)}
 .device-row:last-child{border-bottom:0}
 .device-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .device-id{display:block;font-size:12px;color:var(--quiet)}

@@ -83,7 +83,7 @@ export function usersPanel(rows: UserUsage[], config: Config, n: number, q: stri
     const storage = quotaCap(u.quota_bytes, maxStorageBytes);
     const files = quotaCap(u.quota_artifacts, maxArtifacts);
     const over = (storage && u.bytes > storage) || (files && u.artifacts > files);
-    return `<div class="person">
+    return `<div class="person" role="listitem">
       <div class="user"><div class="avatar" aria-hidden="true">${initials(u.email || u.id)}</div>
         <div><strong>${email}</strong><small>${u.devices} linked device${u.devices === 1 ? "" : "s"}</small></div></div>
       <div>${formatBytes(u.bytes)} / ${storage ? formatBytes(storage) : "Unlimited"}
@@ -110,8 +110,8 @@ export function usersPanel(rows: UserUsage[], config: Config, n: number, q: stri
     <option value="member"${role === "member" ? " selected" : ""}>Member</option></select>
     <button class="outline">Apply</button>${q || role !== "all" ? '<a href="?tab=users">Clear</a>' : ""}
     <span class="count">${count} user${count === 1 ? "" : "s"}</span></form>
-    <div class="frame"><div class="card">${users.join("") || '<p class="empty">No matching users.</p>'}</div></div>
-    <div class="pages">${n > 1 ? link(n-1,"Previous") : ""}${count > n*25 ? link(n+1,"Next") : ""}</div>`;
+    <div class="frame"><div class="card">${users.length ? `<div role="list" aria-label="User accounts">${users.join("")}</div>` : '<p class="empty">No matching users.</p>'}</div></div>
+    ${count > 25 || n > 1 ? `<nav class="pages" aria-label="User pages">${n > 1 ? link(n-1,"Previous") : ""}<span>Page ${n}${count ? " of " + Math.ceil(count / 25) : ""}</span>${count > n*25 ? link(n+1,"Next") : ""}</nav>` : ""}`;
 }
 
 // No account or form values are interpolated into this script.

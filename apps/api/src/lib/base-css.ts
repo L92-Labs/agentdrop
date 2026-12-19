@@ -28,6 +28,10 @@ p,small{color:var(--quiet)}
 small{font-size:13px;display:block;font-weight:550}
 .icon{width:19px;height:19px;display:inline-block;flex:none;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .wrap{width:min(1160px,91%);margin-inline:auto}
+.skip{position:fixed;left:12px;top:12px;z-index:10;background:var(--ink);color:var(--cream);padding:12px 20px;border-radius:32px;transform:translateY(-160%)}
+.skip:focus{transform:none}
+.action-error{font-size:14px;color:#872b19;flex-basis:100%;overflow-wrap:anywhere}
+[aria-busy=true] button{cursor:progress}
 header{border-bottom:1px solid #19192024}
 .bar,.row,nav,.brand,.identity,.actions,.avatar,.save,.user,.figure,.tool{display:flex;align-items:center}
 .bar,.row{justify-content:space-between;gap:16px}

@@ -60,7 +60,9 @@ linkRoutes.get("/link/:code", async (c) => {
     return c.html(pageExpired("This link code expired or was already used. Run agentdrop link again."), 410);
   }
 
-  return c.html(pageLinkApprove(code, account.email ?? account.id));
+  const device = await c.env.DB.prepare("SELECT label FROM devices WHERE id = ?")
+    .bind(req.device_id).first<{ label: string | null }>();
+  return c.html(pageLinkApprove(code, account.email ?? account.id, device?.label || req.device_id));
 });
 
 linkRoutes.post("/link/:code", async (c) => {

@@ -17,6 +17,7 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 - `DEFAULT_VISIBILITY` and `ALLOWED_VISIBILITIES` set what an upload gets and which visibilities an instance accepts. An explicit visibility the instance doesn't allow returns `403 visibility_not_allowed`.
 
 ### Changed
+- Keyboard users can skip navigation, browse named cards and return to their list position after changes. Device approval shows the device and a cancel link.
 - Viewer titles expand without nested scrolling. Tablet roles remain visible, and password feedback identifies the affected field.
 - Admin forms keep edits on rejection. Gallery actions identify targets and warn before shortening a lifetime.
 - Cloudflare Access logout now appears beside the account in the header on Artifacts, Settings and Users.
