@@ -31,7 +31,7 @@ settingsRoutes.get(path, async (c) => {
   const n = pageNumber(c.req.query("page"));
   const account = c.get("accessAccount")!;
   const nonce = crypto.randomUUID();
-  c.header("Content-Security-Policy", `default-src 'none'; style-src 'self' 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`);
+  c.header("Content-Security-Policy", `default-src 'none'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`);
   const q = (c.req.query("q") ?? "").trim().slice(0, 200);
   const requested = c.req.query("role");
   const role = requested === "admin" || requested === "member" ? requested : "all";
@@ -52,9 +52,16 @@ settingsRoutes.get(path, async (c) => {
   }));
 });
 
+// Decimal MB need not be an integral number of bytes. Never round above a cap.
+function scaledValue(raw: unknown, scale: number) {
+  const value = Number(raw) * scale;
+  if (scale !== MB || value === 0) return value;
+  return value < 1 ? NaN : Math.floor(value);
+}
+
 function quota(raw: unknown, scale: number, ceiling: number) {
   if (raw === "") return null;
-  const n = Number(raw) * scale;
+  const n = scaledValue(raw, scale);
   return Number.isSafeInteger(n) && n > 0 && (!ceiling || n <= ceiling) ? n : NaN;
 }
 
@@ -63,12 +70,17 @@ settingsRoutes.post(path, async (c) => {
   if (c.req.header("Origin") !== new URL(base.publicBaseUrl).origin) return formError(c, "Forbidden origin", 403);
   const form = await c.req.formData().catch(() => null);
   if (!form) return formError(c, "Invalid form", 400);
+  const inline = c.req.header("Accept") === "application/json";
+  const invalid = (message: string, field?: string) =>
+    inline ? c.json({ message, field }, 400) : formError(c, message, 400);
+  const saved = (url: string) => inline ? c.json({ url }) : c.redirect(url, 303);
   const account = form.get("account");
   if (typeof account === "string") {
     const limits = c.get("config").limits;
     const bytes = quota(form.get("storage"), MB, limits.maxStorageBytes);
     const count = quota(form.get("artifacts"), 1, limits.maxArtifacts);
-    if (Number.isNaN(bytes) || Number.isNaN(count)) return formError(c, "Enter positive quotas within the instance limits or leave blank to inherit.", 400);
+    if (Number.isNaN(bytes)) return invalid("Enter storage within the instance limit or leave blank to inherit.", "storage");
+    if (Number.isNaN(count)) return invalid("Enter a positive whole number within the instance limit or leave blank to inherit.", "artifacts");
     const updated = await c.env.DB.prepare("UPDATE accounts SET quota_bytes = ?, quota_artifacts = ? WHERE id = ? RETURNING id")
       .bind(bytes, count, account).first();
     if (!updated) return formError(c, "Unknown account", 404);
@@ -77,36 +89,40 @@ settingsRoutes.post(path, async (c) => {
       const value = c.req.query(key);
       if (value) params.set(key, value.slice(0, 200));
     }
-    return c.redirect(path + "?" + params, 303);
+    return saved(path + "?" + params);
   }
   if (form.get("reset") === "true") {
     await saveSettings(c.env.DB, {});
-    return c.redirect(path + "?saved=1", 303);
+    return saved(path + "?saved=1");
   }
   const allowed = form.getAll("allowed") as Visibility[];
   const defaultVisibility = (form.get("defaultVisibility") ?? base.visibility.defaultVisibility) as Visibility;
   if (!VISIBILITIES.includes(defaultVisibility) || allowed.some(v => !VISIBILITIES.includes(v))) {
-    return formError(c, "Invalid visibility", 400);
+    return invalid("Choose a permitted visibility.");
   }
   const requested: Settings = { allowed, defaultVisibility };
   for (const [key, label, scale, kind] of fields) {
     const input = form.get(key);
     if (input === null) continue;
-    const value = Number(input) * scale;
+    const value = scaledValue(input, scale);
     const days = key.toLowerCase().includes("retention");
     if (typeof input !== "string" || !input.trim() || !Number.isFinite(value) ||
         (!days && !Number.isSafeInteger(value)) || value < 0 || (kind === "positive" && !value)) {
-      return formError(c, "Invalid value for " + label, 400);
+      return invalid("Invalid value for " + label, key);
     }
     if (value !== 0 || kind !== "quota") requested[key] = value;
   }
   const effective = restrictSettings(base, requested);
   if ((allowed.length && !allowed.includes(defaultVisibility)) ||
       effective.visibility.allowed.length !== new Set(allowed).size ||
-      (allowed.length && effective.visibility.defaultVisibility !== defaultVisibility) ||
-      fields.some(([key]) => requested[key] != null && effective.limits[key] !== requested[key])) {
-    return formError(c, "Choose an allowed default and keep all limits within the environment policy.", 400);
+      (allowed.length && effective.visibility.defaultVisibility !== defaultVisibility)) {
+    return invalid("Choose an allowed default within the environment policy.");
+  }
+  for (const [key, label] of fields) {
+    if (requested[key] != null && effective.limits[key] !== requested[key]) {
+      return invalid(label + " exceeds the applicable limit.", key);
+    }
   }
   await saveSettings(c.env.DB, requested);
-  return c.redirect(path + "?saved=1", 303);
+  return saved(path + "?saved=1");
 });

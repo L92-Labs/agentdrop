@@ -99,8 +99,11 @@ describe("ui", () => {
     expect(html).toContain("Log out");
     expect(html).toContain("expires in");
     expect(html).toContain("setExpiry");
-    expect(html).toContain(">7d</button>");
-    expect(html).toContain(">expire</button>");
+    expect(html).toContain("Shorten expiry to");
+    expect(html).toContain("targetName(btn)");
+    expect(pageDashboard("u@test.com", [], [], { used: 3, max: 2, usedLabel: "3 B", maxLabel: "2 B" })).toContain("Over quota");
+    expect(html).toContain(">Expire in 7 days</button>");
+    expect(html).toContain(">Expire now</button>");
     expect(html.split("</header>")[0]).toContain('<a class="btn btn-ghost topbar-logout"');
     expect(pageDashboard("member@test.com", [], [])).not.toContain('aria-label="Log out"');
   });

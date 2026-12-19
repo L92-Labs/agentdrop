@@ -40,6 +40,13 @@ describe("first admin and account quotas", () => {
     const row = await env.DB.prepare("SELECT id FROM accounts WHERE access_sub = 'second'").first<{id: string}>();
     const account = row!.id;
     expect((await form(admin, { account, storage: "99999", artifacts: "1" })).status).toBe(400);
+    const rejected = await api(path + "?tab=users", {
+      method: "POST", accessJwt: admin, headers: { Origin: "http://localhost", Accept: "application/json" },
+      body: new URLSearchParams({ account, storage: "99999", artifacts: "1" }),
+    });
+    expect(await rejected.json()).toMatchObject({ field: "storage" });
+    expect((await form(admin, { account, storage: "1.1", artifacts: "1" })).status).toBe(303);
+    expect(await env.DB.prepare("SELECT quota_bytes FROM accounts WHERE id = ?").bind(account).first()).toMatchObject({ quota_bytes: 1153433 });
     expect((await form(admin, { account, storage: "2", artifacts: "1" })).status).toBe(303);
     const phones = [await initDevice(), await initDevice()];
     for (const { token } of phones) {

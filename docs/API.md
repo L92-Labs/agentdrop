@@ -145,6 +145,8 @@ with the same device bearer token.
 
 ## Instance settings
 
+Browser forms requesting `application/json` receive a redirect URL on successful saves and a message with an optional field on validation failure. Fractional MB are rounded down to whole bytes. Positive values below one byte are rejected.
+
 The first verified account is the administrator unless `SETTINGS_ADMIN_EMAILS`
 overrides it. See [instance settings](SELF_HOSTING.md#instance-settings).
 `GET /dashboard/settings` displays upload policy and environment limits.

@@ -26,7 +26,7 @@ function visibilityTable(config: Config, base: Config) {
     </tr>`;
   });
   return `<div class="frame" id="visibility"><div class="card">
-    <h2>Artifact visibility</h2><p>Choose how people can share files and which option new uploads use.</p>
+    <h2>Artifact visibility</h2><p>Choose how people can share files and which option new uploads use. Unavailable choices are restricted by the environment or the Allowed column.</p>
     <table id="vis" aria-label="Visibility rules">
     <thead><tr><th scope="col">Access</th><th scope="col">Allowed</th><th scope="col">Default</th></tr></thead>
     <tbody>${rows.join("")}</tbody></table>
@@ -122,18 +122,67 @@ export function adminControls(nonce: string) {
     dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
     dialog.onclose = () => dialog.querySelector('form').reset();
   });
+  document.querySelectorAll('form[method="post"]').forEach(form => {
+    const error = document.createElement('p');
+    error.className = 'form-error';
+    error.id = 'error-' + (form.closest('dialog')?.id || 'policy');
+    error.setAttribute('role', 'alert');
+    error.tabIndex = -1;
+    error.hidden = true;
+    form.prepend(error);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.hasAttribute('aria-busy')) return;
+      if (event.submitter?.name === 'reset' && !confirm('Reset all instance settings to environment defaults? User quotas will stay unchanged.')) return;
+      const data = new FormData(form, event.submitter);
+      error.hidden = true;
+      form.querySelectorAll('[aria-invalid]').forEach(input => {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-errormessage');
+      });
+      form.setAttribute('aria-busy', 'true');
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', body: data, headers: { Accept: 'application/json' }, redirect: 'manual'
+        });
+        if (response.type === 'opaqueredirect' || [401,403].includes(response.status)) {
+          error.textContent = 'Sign in again in another tab, then retry your changes.';
+        } else {
+          const result = await response.json();
+          if (response.ok && result.url) {
+            location.assign(result.url);
+            return;
+          }
+          const input = form.elements.namedItem(result.field);
+          if (input instanceof HTMLInputElement) {
+            input.setAttribute('aria-invalid', 'true');
+            input.setAttribute('aria-errormessage', error.id);
+          }
+          error.textContent = result.message || 'Unable to save. Check your changes and retry.';
+        }
+      } catch {
+        error.textContent = 'Save could not be confirmed. Check your connection and retry.';
+      } finally {
+        form.removeAttribute('aria-busy');
+      }
+      error.hidden = false;
+      error.focus();
+    });
+  });
   const policy = document.getElementById('policy');
   if (policy) {
     const radios = Array.from(policy.querySelectorAll('[name=defaultVisibility]'));
     const note = document.getElementById('policyNote');
     const allowed = Array.from(policy.querySelectorAll('[name=allowed]'));
+    const initial = radios.find(r => r.checked)?.value;
     function sync() {
       radios.forEach((r,i) => r.disabled = !allowed[i].checked || r.hasAttribute('data-locked'));
       const fallback = radios.find(r => !r.disabled);
       if (fallback && !radios.some(r => r.checked && !r.disabled)) fallback.checked = true;
       const paused = !allowed.some(c => c.checked);
       note.textContent = paused ? 'All uploads will pause. Existing shares stay active.' :
-        !fallback ? 'Allow a default visibility permitted by the environment.' : '';
+        !fallback ? 'Allow a default visibility permitted by the environment.' :
+        radios.find(r => r.checked)?.value !== initial ? 'New default on save: ' + radios.find(r => r.checked).value + '.' : '';
       policy.querySelectorAll('.save').forEach(b => b.disabled = !fallback && !paused);
       document.querySelector('.intro .save').disabled = !fallback && !paused;
       const limit = policy.elements.maxRetentionDays.valueAsNumber;
@@ -142,9 +191,6 @@ export function adminControls(nonce: string) {
       }
     }
     policy.addEventListener('input',sync);
-    policy.addEventListener('submit',e => {
-      if(e.submitter?.name === 'reset' && !confirm('Reset all instance settings to environment defaults? User quotas will stay unchanged.')) e.preventDefault();
-    });
     sync();
   }
   </script>`;
