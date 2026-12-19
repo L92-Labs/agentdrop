@@ -1,5 +1,6 @@
 /** Server-rendered UI (Worker HTML pages). Branding comes from src/brand.ts. */
 
+import type { Config } from "../config";
 import type { Context } from "hono";
 import type { AppContext } from "../middleware";
 import { fontLink, pageHeader, workspacePage } from "./workspace";
@@ -56,7 +57,7 @@ export function page(opts: PageOpts): string {
   <div class="shell">
     ${pageHeader(`<nav class="nav" aria-label="Main">
       <a href="/"${navCurrent("home")}>${icon("globe")}Home</a>
-      <a href="/dashboard"${navCurrent("dashboard")}>${icon("box")}Dashboard</a>
+      <a href="/dashboard"${navCurrent("dashboard")}>${icon("box")}Artifacts</a>
       <a href="/api"${navCurrent("docs")}>${icon("doc")}API</a>
     </nav>`, logout)}
     <main class="wrap" id="main" tabindex="-1">
@@ -133,14 +134,14 @@ export function htmlRenderUrl(viewUrl: string): string {
 export function visibilityBadge(v: string): string {
   const cls =
     v === "private" ? "badge-private" : v === "secret" ? "badge-private" : "badge-public";
-  return `<span class="badge ${cls}">${esc(v)}</span>`;
+  return `<span class="badge ${cls}">${esc(v.charAt(0).toUpperCase() + v.slice(1))}</span>`;
 }
 
-export function setupSection(baseUrl: string): string {
-  const prompt = setupPrompt(baseUrl);
+export function setupSection(baseUrl: string, enrollmentRequired = false): string {
+  const prompt = setupPrompt(baseUrl, enrollmentRequired);
   return `
       <section id="setup" class="setup-section">
-        <h2 class="section-title">new machine</h2>
+        <h2 class="section-title">New machine</h2>
         <p class="lead lead-spaced">Paste this prompt into Cursor, Claude Code, or any coding agent on a fresh machine — it installs the skill, creates your token, and verifies the setup.</p>
         <div class="prompt-panel">
           <textarea id="setup-prompt" class="prompt-source" readonly aria-hidden="true" tabindex="-1">${esc(prompt)}</textarea>
@@ -226,7 +227,7 @@ export function pageDemo(): string {
   });
 }
 
-export function pageLanding(baseUrl: string, limits: Limits): string {
+export function pageLanding(baseUrl: string, limits: Limits, config?: Config): string {
   return page({
     title: "home",
     activeNav: "home",
@@ -236,11 +237,10 @@ export function pageLanding(baseUrl: string, limits: Limits): string {
         <div class="hero-copy">
           <h1>${esc(BRAND.heroTitle)}</h1>
           <p class="lead">${esc(BRAND.heroLead)}</p>
+          ${config && !config.visibility.allowed.length ? '<p class="notice">New uploads are paused.</p>' : ""}
           <div class="hero-actions">
             <a class="btn btn-primary" href="#setup">Set up this machine</a>
             <a class="btn btn-ghost" href="/demo">Try the demo</a>
-            <a class="btn btn-ghost" href="/dashboard">Dashboard</a>
-            <a class="btn btn-ghost" href="/api">API</a>
           </div>
         </div>
         <aside class="hero-aside">
@@ -252,14 +252,14 @@ export function pageLanding(baseUrl: string, limits: Limits): string {
           </div>
         </aside>
       </div>
-      <h2 class="section-title">how it works</h2>
+      <h2 class="section-title">How it works</h2>
       <ul class="spec-list">
-        <li><span class="spec-term">auth</span><p class="spec-desc">Bearer <code>dev_…</code> per machine via <code>agentdrop init</code></p></li>
+        <li><span class="spec-term">auth</span><p class="spec-desc">Bearer <code>dev_…</code> per machine via <code>agentdrop init</code>${config?.enrollmentRequired ? " with an enrollment token" : ""}</p></li>
         <li><span class="spec-term">upload</span><p class="spec-desc"><code>POST /api/v1/artifacts</code> or MCP from your session</p></li>
-        <li><span class="spec-term">links</span><p class="spec-desc"><code>/a/:id</code> viewer · <code>/r/:id/:file</code> raw from R2</p></li>
-        <li><span class="spec-term">retention</span><p class="spec-desc">${limits.retentionDays} days by default · ${limits.retentionDaysLinked} days for linked devices · up to ${formatMb(limits.maxFileBytes)} per file</p></li>
+        <li><span class="spec-term">links</span><p class="spec-desc"><code>/a/:id</code> viewer · <code>/r/:id/:file</code> original file</p></li>
+        <li><span class="spec-term">retention</span><p class="spec-desc">${limits.retentionDays} days by default · ${config?.accessEnabled ? limits.retentionDaysLinked + " days for linked devices · " : ""}up to ${formatMb(limits.maxFileBytes)} per file</p></li>
       </ul>
-      ${setupSection(baseUrl)}
+      ${setupSection(baseUrl, config?.enrollmentRequired)}
     `,
   });
 }
@@ -331,13 +331,13 @@ function thumbnail(a: DashboardArtifact, preview: boolean): string {
 function artifactCard(a: DashboardArtifact, preview: boolean): string {
   const expMs = Date.parse(a.expires_at);
   const expLabel = Number.isFinite(expMs)
-    ? `expires ${formatExpiresIn(expMs)}`
+    ? `Expires ${formatExpiresIn(expMs)}`
     : `exp ${a.expires_at.slice(0, 10)}`;
   const remaining = expMs - Date.now();
   const lifetime = expMs - (a.createdAt ?? Date.now());
   const fraction = Number.isFinite(remaining) && lifetime > 0 ? Math.max(0, Math.min(1, remaining / lifetime)) : 0;
   const lock = a.password_protected
-    ? `<span class="badge badge-private">password</span>`
+    ? `<span class="badge badge-private">Password</span>`
     : "";
   const panelId = `manage-${a.id}`;
   const shareGroup =
@@ -345,8 +345,8 @@ function artifactCard(a: DashboardArtifact, preview: boolean): string {
       ? `<div class="manage-group" data-share-group>
         <span class="manage-label">share link</span>
         <div class="manage-row">
-          <button class="btn btn-ghost" type="button" data-share-action="rotate" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'rotate', this)">rotate link</button>
-          <button class="btn btn-ghost" type="button" data-share-action="revoke" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'revoke', this)">revoke link</button>
+          <button class="btn btn-ghost" type="button" data-share-action="rotate" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'rotate', this)">Rotate link</button>
+          <button class="btn btn-ghost" type="button" data-share-action="revoke" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'revoke', this)">Revoke link</button>
         </div>
       </div>`
       : "";
@@ -366,9 +366,9 @@ function artifactCard(a: DashboardArtifact, preview: boolean): string {
       </div>
     </div>
     <div class="artifact-actions" role="group" aria-label="Actions for ${esc(a.title || a.filename)}">
-      <a class="btn btn-primary" aria-label="Open ${esc(a.title || a.filename)}" href="${esc(a.url)}">open</a>
-      <button class="btn btn-ghost" type="button" aria-label="Copy link for ${esc(a.title || a.filename)}" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">copy</button>
-      <button class="btn btn-ghost btn-manage" type="button" aria-label="Manage ${esc(a.title || a.filename)}" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">manage <span class="chev" aria-hidden="true"></span></button>
+      <a class="btn btn-primary" aria-label="Open ${esc(a.title || a.filename)}" href="${esc(a.url)}">Open</a>
+      <button class="btn btn-ghost" type="button" aria-label="Copy link for ${esc(a.title || a.filename)}" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">Copy</button>
+      <button class="btn btn-ghost btn-manage" type="button" aria-label="Manage ${esc(a.title || a.filename)}" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">Manage <span class="chev" aria-hidden="true"></span></button>
     </div>
     <div class="manage-panel" id="${esc(panelId)}" hidden>
       ${shareGroup}
@@ -380,7 +380,7 @@ function artifactCard(a: DashboardArtifact, preview: boolean): string {
           <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">Expire now</button>
         </div>
       </div>
-      <button class="btn btn-danger btn-block" aria-label="Delete ${esc(a.title || a.filename)}" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">delete</button>
+      <button class="btn btn-danger btn-block" aria-label="Delete ${esc(a.title || a.filename)}" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">Delete</button>
     </div>
   </article>`;
 }
@@ -400,9 +400,9 @@ export function pageDashboard(
               ? `<span>${esc(d.label)}</span><code class="device-id">${esc(d.id)}</code>`
               : `<code>${esc(d.id)}</code>`;
             return `<div class="device-row">
-              <span class="badge">device</span>
+              <span class="badge">Device</span>
               <span class="device-name">${name}</span>
-              <button class="btn btn-danger" type="button" aria-label="Revoke ${esc(d.label || d.id)}" data-device-id="${esc(d.id)}" onclick="revokeDevice(this.dataset.deviceId, this)">revoke</button>
+              <button class="btn btn-danger" type="button" aria-label="Revoke ${esc(d.label || d.id)}" data-device-id="${esc(d.id)}" onclick="revokeDevice(this.dataset.deviceId, this)">Revoke</button>
             </div>`;
           })
           .join("")
@@ -506,9 +506,9 @@ export function pageViewer(opts: {
 
   const expMs = Date.parse(expiresAt);
   const expLabel = Number.isFinite(expMs)
-    ? `expires ${formatExpiresIn(expMs)}`
+    ? `Expires ${formatExpiresIn(expMs)}`
     : `exp ${expiresAt.slice(0, 10)}`;
-  const lock = passwordProtected ? `<span class="badge badge-private">password</span>` : "";
+  const lock = passwordProtected ? `<span class="badge badge-private">Password</span>` : "";
   const size = sizeBytes != null ? `<span class="badge">${esc(formatBytes(sizeBytes))}</span>` : "";
 
   return page({
@@ -522,15 +522,15 @@ export function pageViewer(opts: {
           <div class="badge-row">
             ${visibilityBadge(visibility)}
             ${lock}
-            <span class="badge">${esc(mimeLabel(mime))}</span>
+            <span class="badge">${esc(mimeLabel(mime).toUpperCase())}</span>
             ${size}
             <span class="badge">${esc(expLabel)}</span>
           </div>
         </div>
         <div class="viewer-actions">
-          <a class="btn btn-primary" href="${esc(rawUrl)}" download>download</a>
-          <button class="btn btn-ghost" type="button" onclick="copyText(location.href)">copy link</button>
-          ${canDelete ? `<button class="btn btn-danger" type="button" data-artifact-id="${esc(id)}" onclick="deleteArtifactAndGo(this.dataset.artifactId, this, '/dashboard')">delete</button>` : ""}
+          <a class="btn btn-primary" href="${esc(rawUrl)}" download>Download</a>
+          <button class="btn btn-ghost" type="button" onclick="copyText(location.href)">Copy link</button>
+          ${canDelete ? `<button class="btn btn-danger" type="button" data-artifact-id="${esc(id)}" onclick="deleteArtifactAndGo(this.dataset.artifactId, this, '/dashboard')">Delete</button>` : ""}
         </div>
       </div>
       <div class="viewer-stage${k === "markdown" && markdownHtml ? " viewer-stage-doc" : ""}">${stage}</div>
@@ -588,7 +588,7 @@ export function pageLinkSuccess(): string {
     narrow: true,
     body: `
       <h1>Device linked</h1><p class="lead">You can close this tab. Your machine will connect on its next request.</p>
-      <a class="btn btn-ghost btn-block stack-top" href="/dashboard">Go to dashboard</a>
+      <a class="btn btn-ghost btn-block stack-top" href="/dashboard">Go to artifacts</a>
     `,
   });
 }
@@ -670,7 +670,7 @@ export function pageVerify(siteKey: string, action: string): string {
   });
 }
 
-export function pageApiDocs(baseUrl: string): string {
+export function pageApiDocs(baseUrl: string, config?: Config): string {
   return page({
     title: "api",
     activeNav: "docs",
@@ -678,21 +678,23 @@ export function pageApiDocs(baseUrl: string): string {
     body: `
       <div class="page-head">
         <h1>API reference${sparks}</h1>
-        <p class="lead">Machine uploads use bearer tokens. Dashboard and device linking require Cloudflare Access.</p>
+        <p class="lead">Machine uploads use bearer tokens. ${config?.loginProvider ? "Sign in with " + config.loginProvider + " to view artifacts and link devices." : "Account login and device linking are disabled on this instance."}</p>
       </div>
-      <h2 class="section-title">quick start</h2>
+      <p class="meta-links"><a href="https://github.com/L92-Labs/agentdrop/blob/main/docs/API.md" rel="noopener">Full API documentation</a></p>
+      <h2 class="section-title">Quick start</h2>
+      <p class="lead lead-spaced">${config?.enrollmentRequired ? "Set AGENTDROP_ENROLL_TOKEN locally using the enrollment token from your operator. " : ""}Initialize once, then replace <code>dev_…</code> with the returned <code>device_token</code>. Keep it private.</p>
       <div class="terminal" tabindex="0" role="region" aria-label="Quick start commands">
         <div class="terminal-label">init + upload</div>
-        <pre class="code">curl -X POST ${esc(baseUrl)}/api/v1/device/init
+        <pre class="code">curl -X POST ${esc(baseUrl)}/api/v1/device/init${config?.enrollmentRequired ? ' -H "X-Enroll-Token: $AGENTDROP_ENROLL_TOKEN"' : ""}
 
 curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
   -H "Authorization: Bearer dev_…" \\
   -F "file=@screenshot.png"</pre>
       </div>
-      <h2 class="section-title">endpoints</h2>
+      <h2 class="section-title">Endpoints</h2>
       <div class="endpoint">
         <span class="endpoint-method">post</span> <span class="endpoint-path">/api/v1/device/init</span>
-        <p class="endpoint-desc">Issue or reload the machine token. Response includes <code>dev_…</code>.</p>
+        <p class="endpoint-desc">Issue a new device token. Response includes <code>dev_…</code>.</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">post</span> <span class="endpoint-path">/api/v1/artifacts</span>
@@ -704,11 +706,11 @@ curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/r/:id/:file</span>
-        <p class="endpoint-desc">Raw object from R2.</p>
+        <p class="endpoint-desc">Original file from the configured storage backend.</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/dashboard</span>
-        <p class="endpoint-desc">Artifact list. Cloudflare Access required.</p>
+        <p class="endpoint-desc">${config?.loginProvider ? "Your artifacts. Requires " + config.loginProvider + "." : "Unavailable while account login is disabled."}</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">post</span> <span class="endpoint-path">/mcp</span>
@@ -716,7 +718,7 @@ curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/skill.md</span>
-        <p class="endpoint-desc">Agent skill markdown — fetch and install to <code>~/.cursor/skills/agentdrop/SKILL.md</code>.</p>
+        <p class="endpoint-desc">Agent skill Markdown. Install in your agent’s skills directory, for example <code>~/.agents/skills/agentdrop/SKILL.md</code>.</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/healthz</span>
@@ -741,7 +743,7 @@ export function pageError(title: string, message: string, code?: number, dashboa
       <p class="error-code">${code ?? ""}</p>
       <h1>${esc(title)}</h1>
       <p class="lead">${esc(message)}</p>
-      ${dashboard ? '<a class="btn btn-primary btn-block stack-top" href="/dashboard">Open dashboard</a>' : ""}
+      ${dashboard ? '<a class="btn btn-primary btn-block stack-top" href="/dashboard">Open artifacts</a>' : ""}
       <a class="btn btn-ghost btn-block stack-top" href="/">Home</a>
     `,
   });

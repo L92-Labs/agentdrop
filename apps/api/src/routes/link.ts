@@ -46,7 +46,7 @@ linkRoutes.get("/api/v1/link/status", async (c) => {
 linkRoutes.get("/link/:code", async (c) => {
   const account = c.get("accessAccount");
   if (!account) {
-    return formError(c, "Login via Cloudflare Access required", 401);
+    return formError(c, "Sign in to link a device", 401);
   }
 
   const code = c.req.param("code");

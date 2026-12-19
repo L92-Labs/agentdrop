@@ -1,3 +1,4 @@
+import { loadConfig, type AppEnv } from "../../src/config";
 import { DEFAULT_LIMITS } from "../../src/limits";
 import { describe, expect, it } from "vitest";
 import {
@@ -52,6 +53,20 @@ describe("ui", () => {
     expect(html).not.toContain('onclick="copyText("Set up');
   });
 
+  it("adapts onboarding to enrollment and sign-in without exposing configuration values", () => {
+    const config = loadConfig({ ENROLL_TOKEN: "fixture-only", VERIFY_PROXY_IDENTITY: async () => null } as unknown as AppEnv);
+    const landing = pageLanding("http://localhost", DEFAULT_LIMITS, config);
+    const docs = pageApiDocs("http://localhost", config);
+    expect(docs).toContain("Google IAP");
+    expect(docs).toContain("Full API documentation");
+    for (const html of [landing, docs]) {
+      expect(html).toContain("X-Enroll-Token");
+      expect(html).not.toContain("fixture-only");
+      expect(html).not.toContain("from R2");
+    }
+    expect(pageApiDocs("http://localhost", loadConfig({} as AppEnv))).toContain("linking are disabled");
+  });
+
   it("setupSection uses textarea not inline JSON onclick", () => {
     const html = setupSection("http://localhost");
     expect(html).toContain('id="setup-prompt"');
@@ -97,7 +112,7 @@ describe("ui", () => {
     expect(html).toContain("revokeDevice");
     expect(html).toContain("100 B");
     expect(html).toContain("Log out");
-    expect(html).toContain("expires in");
+    expect(html).toContain("Expires in");
     expect(html).toContain("setExpiry");
     expect(html).toContain("Shorten expiry to");
     expect(html).toContain("targetName(btn)");
@@ -168,9 +183,9 @@ describe("ui", () => {
     for (const mime of kinds) {
       const html = viewer(mime);
       const row = html.slice(html.indexOf('<div class="viewer-actions">'), html.indexOf('<div class="viewer-stage'));
-      expect(html.match(/>download<\/a>/g) ?? [], mime).toHaveLength(1);
+      expect(html.match(/>Download<\/a>/g) ?? [], mime).toHaveLength(1);
       expect(row, mime).toMatch(
-        /^<div class="viewer-actions">\s*<a class="btn btn-primary" href="http:\/\/localhost\/r\/art_v\/f" download>download<\/a>/,
+        /^<div class="viewer-actions">\s*<a class="btn btn-primary" href="http:\/\/localhost\/r\/art_v\/f" download>Download<\/a>/,
       );
     }
   });
@@ -270,7 +285,7 @@ describe("ui", () => {
     for (const card of cards) {
       const primaries = card.match(/<a class="btn btn-primary"[^>]*>[^<]*<\/a>/g) ?? [];
       expect(primaries).toHaveLength(1);
-      expect(primaries[0]).toContain(">open</a>");
+      expect(primaries[0]).toContain(">Open</a>");
     }
   });
 

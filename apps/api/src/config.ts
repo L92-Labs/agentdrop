@@ -37,6 +37,8 @@ export interface Config {
   readonly visibility: VisibilityPolicy;
   /** Cloudflare Access login (dashboard, device linking) is configured. */
   readonly accessEnabled: boolean;
+  readonly loginProvider?: "Google IAP" | "Cloudflare Access";
+  readonly enrollmentRequired: boolean;
   /** Turnstile verification is configured. */
   readonly turnstileEnabled: boolean;
 }
@@ -69,12 +71,16 @@ export function loadVisibilityPolicy(env: { DEFAULT_VISIBILITY?: string; ALLOWED
 export function loadConfig(env: AppEnv, requestUrl?: string): Config {
   const configured = (env.PUBLIC_BASE_URL ?? "").trim().replace(/\/$/, "");
   const fallback = requestUrl ? new URL(requestUrl).origin : "";
+  const loginProvider = env.VERIFY_PROXY_IDENTITY ? "Google IAP" :
+    env.CF_ACCESS_TEAM_DOMAIN?.trim() && env.CF_ACCESS_AUD?.trim() ? "Cloudflare Access" : undefined;
   return {
     corsOrigins: parseList(env.CORS_ORIGINS),
     publicBaseUrl: configured || fallback,
     limits: loadLimits(env),
     visibility: loadVisibilityPolicy(env),
-    accessEnabled: Boolean(env.VERIFY_PROXY_IDENTITY || (env.CF_ACCESS_TEAM_DOMAIN?.trim() && env.CF_ACCESS_AUD?.trim())),
+    accessEnabled: !!loginProvider,
+    loginProvider,
+    enrollmentRequired: !!env.ENROLL_TOKEN?.trim(),
     turnstileEnabled: Boolean(env.TURNSTILE_SITE_KEY?.trim() && env.TURNSTILE_SECRET_KEY?.trim()),
   };
 }

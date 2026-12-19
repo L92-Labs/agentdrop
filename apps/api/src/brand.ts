@@ -17,7 +17,7 @@ export const BRAND = {
   /** Landing page hero. */
   heroTitle: "Files from your agents, hosted properly.",
   heroLead:
-    "Screenshots, HTML, PDFs, binaries — uploaded via curl or MCP. One bearer token per machine. Unlisted links by default.",
+    "Screenshots, HTML, PDFs, binaries — uploaded via curl or MCP. One bearer token per machine.",
   /** Same-origin stylesheet with bundled fonts. Empty uses system fallbacks. */
   fontsUrl: "/assets/workspace-fonts-v1.css",
   fonts: {

@@ -8,6 +8,8 @@ Long viewer titles expand in place. The viewer and other HTML pages use the same
 
 The [self-hosting guide](SELF_HOSTING.md#run-with-docker-optional) describes running the API on Docker or directly with Node.js 24.
 
+The quick reference and setup prompt reflect enrollment requirements and the configured login provider. The instance never inserts an enrollment token into these examples.
+
 ## Authentication
 
 | Who | How |

@@ -42,14 +42,14 @@ Read \`~/.agentdrop/token.json\`:
 { "device_token": "dev_…", "base_url": "${baseUrl}", "device_id": "dvc_…" }
 \`\`\`
 
-If missing:
+If missing:${config.enrollmentRequired ? " Ask the operator to set AGENTDROP_ENROLL_TOKEN locally before initializing. Never print the token." : ""}
 
 \`\`\`bash
 agentdrop init ${baseUrl}
 # or:
 mkdir -p ~/.agentdrop && chmod 700 ~/.agentdrop
-curl -sX POST "${baseUrl}/api/v1/device/init" \\
-  | jq --arg base "${baseUrl}" '{device_token: .device_token, device_id: .device_id, base_url: $base}' \\
+curl -fsS -X POST "${baseUrl}/api/v1/device/init"${config.enrollmentRequired ? ' -H "X-Enroll-Token: $AGENTDROP_ENROLL_TOKEN"' : ""} \\
+  | jq -e --arg base "${baseUrl}" '{device_token: .device_token, device_id: .device_id, base_url: $base}' \\
   > ~/.agentdrop/token.json
 chmod 600 ~/.agentdrop/token.json
 \`\`\`
@@ -123,11 +123,7 @@ ${limitsSection(config)}
 
 ## Link device to account
 
-\`\`\`bash
-agentdrop link
-\`\`\`
-
-Open \`verify_url\` in a browser (Cloudflare Access) and approve. Dashboard includes **Log out** (Access logout).
+${config.accessEnabled ? "Run **agentdrop link**, open the returned verify_url in your browser and approve with " + config.loginProvider + "." : "Account login and device linking are disabled on this instance."}
 
 ## MCP (optional)
 
@@ -139,14 +135,14 @@ For markdown with local images, use the **CLI** (\`agentdrop upload report.md\`)
 `;
 }
 
-export function setupPrompt(baseUrl: string): string {
+export function setupPrompt(baseUrl: string, enrollmentRequired = false): string {
   return `Set up ${BRAND.name} on this machine so you can upload and share files (screenshots, HTML, PDFs, Markdown, etc.).
 
 Do all of the following:
 
-1. **Initialize device token**
+1. **Initialize device token**${enrollmentRequired ? "\n   - This instance requires enrollment. Have the operator set AGENTDROP_ENROLL_TOKEN locally before initialization. Never print it or paste it into chat." : ""}
    - Prefer \`agentdrop init ${baseUrl}\` if the CLI is on PATH
-   - Else: \`mkdir -p ~/.agentdrop && chmod 700 ~/.agentdrop\` then \`curl -sX POST "${baseUrl}/api/v1/device/init" | jq --arg base "${baseUrl}" '{device_token: .device_token, device_id: .device_id, base_url: $base}' > ~/.agentdrop/token.json && chmod 600 ~/.agentdrop/token.json\`
+   - Else: \`mkdir -p ~/.agentdrop && chmod 700 ~/.agentdrop\` then \`curl -fsS -X POST "${baseUrl}/api/v1/device/init"${enrollmentRequired ? ' -H "X-Enroll-Token: $AGENTDROP_ENROLL_TOKEN"' : ""} | jq -e --arg base "${baseUrl}" '{device_token: .device_token, device_id: .device_id, base_url: $base}' > ~/.agentdrop/token.json && chmod 600 ~/.agentdrop/token.json\`
 
 2. **Install the ${BRAND.name} skill** (required)
    - Fetch ${baseUrl}/skill.md
