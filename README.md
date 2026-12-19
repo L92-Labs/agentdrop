@@ -61,6 +61,8 @@ For Docker on GCP or AWS, see [cloud storage and deployment](docs/SELF_HOSTING.m
 
 ## Configure
 
+The first verified account can [manage settings and user quotas](docs/SELF_HOSTING.md#instance-settings). Set `SETTINGS_ADMIN_EMAILS` before first login to designate administrators explicitly.
+
 All settings below are optional Worker variables. Set them in
 [`apps/api/wrangler.jsonc`](apps/api/wrangler.jsonc), or later in the dashboard
 under **Worker → Settings → Variables**. For the variables marked "unlimited",

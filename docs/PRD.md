@@ -51,8 +51,11 @@ for a single linked device. Setting it back to NULL restores the default.
 
 ## Milestones
 
+- [x] First verified administrator, account usage, per-user quotas and environment-bounded upload settings
+
 - [x] Device token init, upload, viewer, raw R2
 - [x] Access claim, private ACL, secret links, password + expiry
+- [x] Search all active account artifacts by title or filename, filter by visibility and browse pages by age, expiry or size
 - [x] Dashboard delete / device revoke / rotate / labels
 - [x] Multipart up to 1GB (paid); MIME inference; MD + local image rewrite
 - [x] Env-var limits (replaced free/paid plans)

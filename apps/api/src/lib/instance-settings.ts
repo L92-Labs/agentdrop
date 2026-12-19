@@ -2,13 +2,27 @@ import type { Config } from "../config";
 import type { SqlDatabase } from "../ports";
 import type { Visibility } from "../shared";
 
-interface Settings {
+export const MB = 1024 * 1024;
+export const fields = [
+  ["maxFileBytes", "File size (MB)", MB, "positive"],
+  ["maxStorageBytes", "Storage per owner (MB)", MB, "quota"],
+  ["maxTotalStorageBytes", "Instance storage (MB)", MB, "quota"],
+  ["maxArtifacts", "Artifacts per owner", 1, "quota"],
+  ["retentionDays", "New devices (days)", 1, "positive"],
+  ["retentionDaysLinked", "Linked devices (days)", 1, "positive"],
+  ["maxRetentionDays", "Maximum lifetime (days)", 1, "positive"],
+  ["uploadsPerHour", "New device / hour", 1, "rate"],
+  ["uploadsPerDayVerified", "Verified device / day", 1, "rate"],
+  ["uploadsPerDayLinked", "Linked device / day", 1, "positive"],
+] as const;
+
+export type Settings = Partial<Record<typeof fields[number][0], number>> & {
   defaultVisibility?: Visibility;
   allowed?: Visibility[];
-  maxArtifacts?: number;
-  retentionDays?: number;
-  retentionDaysLinked?: number;
-  maxRetentionDays?: number;
+};
+
+export function quotaCap(value: number | null | undefined, ceiling: number) {
+  return value && value > 0 ? Math.min(value, ceiling || value) : ceiling;
 }
 
 export function settingsAdminEmails(value: string | undefined): string[] {
@@ -21,28 +35,18 @@ export function restrictSettings(base: Config, policy: Settings): Config {
     : base.visibility.allowed;
   const requested = policy.defaultVisibility ?? base.visibility.defaultVisibility;
   const rank = ["private", "secret", "public"];
-  const defaultVisibility = accepted.includes(requested) &&
-    rank.indexOf(requested) <= rank.indexOf(base.visibility.defaultVisibility)
-    ? requested
-    : (accepted[0] ?? "private");
-  const maxArtifacts = Number.isSafeInteger(policy.maxArtifacts) && policy.maxArtifacts! > 0
-    ? (base.limits.maxArtifacts === 0 ? policy.maxArtifacts! : Math.min(policy.maxArtifacts!, base.limits.maxArtifacts))
-    : base.limits.maxArtifacts;
-  function cap(input: number | undefined, limit: number) {
-    return Number.isSafeInteger(input) && input! > 0 ? Math.min(input!, limit) : limit;
+  const defaults = accepted.filter(v => rank.indexOf(v) <= rank.indexOf(base.visibility.defaultVisibility));
+  const defaultVisibility = defaults.includes(requested) ? requested : (defaults[0] ?? "private");
+  const limits = { ...base.limits };
+  for (const [key, , , kind] of fields) {
+    const value = policy[key];
+    if (value == null || !Number.isFinite(value) || value < 0) continue;
+    if (kind === "quota") limits[key] = quotaCap(value, limits[key]);
+    else if (value > 0 || kind === "rate") limits[key] = Math.min(value, limits[key]);
   }
-  const maxRetentionDays = cap(policy.maxRetentionDays, base.limits.maxRetentionDays);
-  return {
-    ...base,
-    visibility: { allowed: accepted, defaultVisibility },
-    limits: {
-      ...base.limits,
-      maxArtifacts,
-      maxRetentionDays,
-      retentionDays: cap(policy.retentionDays, Math.min(maxRetentionDays, base.limits.retentionDays)),
-      retentionDaysLinked: cap(policy.retentionDaysLinked, Math.min(maxRetentionDays, base.limits.retentionDaysLinked)),
-    },
-  };
+  limits.retentionDays = Math.min(limits.retentionDays, limits.maxRetentionDays);
+  limits.retentionDaysLinked = Math.min(limits.retentionDaysLinked, limits.maxRetentionDays);
+  return { ...base, visibility: { allowed: accepted, defaultVisibility }, limits };
 }
 
 export async function readSettings(db: SqlDatabase): Promise<Settings> {

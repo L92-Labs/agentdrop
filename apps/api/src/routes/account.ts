@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { accountUsage, artifactUrls, formatBytes } from "../lib/device";
-import { pageError } from "../lib/ui";
+import { browseArtifacts } from "../lib/dashboard";
 import { formatExpiresIn, resolvePatchExpires } from "../lib/expiry";
-import { settingsAdminEmails } from "../lib/instance-settings";
+import { isAdmin } from "../lib/admin";
 import { iso } from "../lib/ids";
 import { mintShareToken } from "../lib/upload";
-import { pageDashboard, type DashboardArtifact, type DashboardDevice } from "../lib/ui";
+import { pageDashboard, pageError, type DashboardDevice } from "../lib/ui";
 import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
@@ -32,52 +32,22 @@ accountRoutes.get("/dashboard", async (c) => {
   if (!account) return c.text("Sign in through the configured identity provider", 401);
 
   const devices = await c.env.DB.prepare(
-    "SELECT id, label, turnstile_verified_at, created_at FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
+    "SELECT id, label FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
   )
     .bind(account.id)
-    .all();
+    .all<DashboardDevice>();
 
-  const artifacts = await c.env.DB.prepare(
-    `SELECT id, title, filename, mime, visibility, share_token, expires_at, created_at, device_id, password_hash
-     FROM artifacts WHERE account_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 200`,
-  )
-    .bind(account.id, Date.now())
-    .all();
-
-  const used = (await accountUsage(c.env.DB, account.id)).bytes;
   const limits = c.get("config").limits;
   const base = c.get("config").publicBaseUrl;
-  const rows: DashboardArtifact[] = (artifacts.results ?? []).map((row) => {
-    const r = row as Record<string, unknown>;
-    const shareToken = r.share_token ? String(r.share_token) : null;
-    const urls = artifactUrls(base, String(r.id), String(r.filename), {
-      shareToken: String(r.visibility) === "secret" ? shareToken : null,
-    });
-    return {
-      id: String(r.id),
-      filename: String(r.filename),
-      title: r.title ? String(r.title) : null,
-      mime: String(r.mime),
-      visibility: String(r.visibility),
-      ...urls,
-      expires_at: iso(Number(r.expires_at)),
-      password_protected: Boolean(r.password_hash),
-    };
-  });
-
-  const deviceRows: DashboardDevice[] = (devices.results ?? []).map((d) => {
-    const row = d as Record<string, unknown>;
-    return {
-      id: String(row.id),
-      label: row.label ? String(row.label) : null,
-    };
-  });
+  const { artifacts, browse, used } = await browseArtifacts(
+    c.env.DB, account.id, base, new URL(c.req.url).searchParams,
+  );
 
   return c.html(
     pageDashboard(
       account.email ?? account.id,
-      deviceRows,
-      rows,
+      devices.results ?? [],
+      artifacts,
       {
         used,
         max: limits.maxStorageBytes,
@@ -85,9 +55,10 @@ accountRoutes.get("/dashboard", async (c) => {
         maxLabel: limits.maxStorageBytes ? formatBytes(limits.maxStorageBytes) : "unlimited",
       },
       {
+        browse,
         logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN ?? "", base),
         maxFileLabel: formatBytes(limits.maxFileBytes),
-        settings: Boolean(account.email && settingsAdminEmails(c.env.SETTINGS_ADMIN_EMAILS).includes(account.email.toLowerCase())),
+        settings: await isAdmin(c.env, account),
       },
     ),
   );

@@ -112,6 +112,13 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 | `GET` | `/api/v1/account` | Devices, artifacts, limits and usage for the signed-in account |
 | `GET` | `/dashboard` | Dashboard. Under `/dashboard/…`: artifact delete, share rotate/revoke, expiry `PATCH`, and device revoke. |
 
+The dashboard lists active artifacts for the signed-in account, 24 per page.
+Use `q` for a literal substring of the title or filename (up to 200 characters,
+ASCII case-insensitive), `visibility` for `all`, `public`, `private` or `secret`,
+and `sort` for `newest` (default), `expiry` (soonest) or `size` (largest).
+Pages start at 1. For example, `/dashboard?q=report&visibility=private&sort=size&page=2`.
+Search terms appear in the URL and browser history.
+
 ## MCP
 
 `POST /mcp` speaks JSON-RPC (MCP `initialize`, `tools/list`, `tools/call`)
@@ -134,10 +141,14 @@ with the same device bearer token.
 
 ## Instance settings
 
-Operators can enable `GET /dashboard/settings` and `POST /dashboard/settings`
-with `SETTINGS_ADMIN_EMAILS`. The page requires an administrator authenticated
-by the configured identity provider. The form requires a same-origin request.
-Requested settings must fit inside the environment policy.
+The first verified account is the administrator unless `SETTINGS_ADMIN_EMAILS`
+overrides it. See [instance settings](SELF_HOSTING.md#instance-settings).
+`GET /dashboard/settings` displays upload policy and environment limits.
+`?tab=users&page=1` lists 25 accounts per page. Same-origin form submissions
+to `POST /dashboard/settings` update policy, reset it with `reset=true`, or
+set user quotas using `account`, `storage` (MB) and `artifacts`. Blank quotas
+inherit the instance limits. Successful changes redirect with HTTP 303.
+Device status and account responses include effective owner quotas.
 
 With Google IAP enabled, all endpoints except `/healthz` require a valid IAP
 assertion in addition to any endpoint-specific device credential.

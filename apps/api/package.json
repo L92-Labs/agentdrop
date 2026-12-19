@@ -79,7 +79,7 @@
         "description": "Comma-separated visibilities this instance accepts: `public`, `secret`, `private`. A configured list with no recognized values blocks uploads."
       },
       "SETTINGS_ADMIN_EMAILS": {
-        "description": "Optional: comma-separated verified email addresses allowed to manage instance settings."
+        "description": "Overrides the first verified administrator with a comma-separated email list. Use off to disable administration."
       },
       "TURNSTILE_SITE_KEY": {
         "description": "Optional [Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) site key. Also set the `TURNSTILE_SECRET_KEY` secret."

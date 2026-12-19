@@ -1,6 +1,8 @@
 /** Server-rendered UI (Worker HTML pages). Branding comes from src/brand.ts. */
 
 import type { Limits } from "../limits";
+import type { DashboardBrowse } from "./dashboard";
+import { artifactPagination, artifactToolbar } from "./ui-dashboard";
 import { BRAND } from "../brand";
 
 import { setupPrompt } from "./skill";
@@ -24,6 +26,7 @@ export function brandMark(): string {
 }
 
 export interface PageOpts {
+  staticPage?: boolean;
   title: string;
   description?: string;
   body: string;
@@ -46,7 +49,7 @@ export function page(opts: PageOpts): string {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
   <meta name="description" content="${esc(opts.description ?? BRAND.description)}"/>
   <title>${esc(opts.title)} · ${esc(BRAND.name)}</title>
-  <style>${sharedStyles()}</style>
+  <style>${sharedStyles(!opts.staticPage)}</style>
 </head>
 <body>
   <div class="shell">
@@ -70,7 +73,7 @@ export function page(opts: PageOpts): string {
       BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">source</a>` : ""
     }</div></footer>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite">copied</div>
+  ${opts.staticPage ? "" : `<div class="toast" id="toast" role="status" aria-live="polite">copied</div>
   <script>
     function copyText(t) {
       navigator.clipboard.writeText(t).then(function() {
@@ -99,19 +102,7 @@ export function page(opts: PageOpts): string {
             if (btn) btn.disabled = false;
             return false;
           }
-          var card = btn && btn.closest('.artifact-card');
-          if (card) card.remove();
-          var toast = document.getElementById('toast');
-          if (toast) {
-            toast.textContent = 'deleted';
-            toast.classList.add('show');
-            setTimeout(function() { toast.classList.remove('show'); }, 1400);
-          }
-          var stats = document.querySelectorAll('.stat-value');
-          if (stats[0]) {
-            var n = parseInt(stats[0].textContent, 10);
-            if (!isNaN(n) && n > 0) stats[0].textContent = String(n - 1);
-          }
+          if (btn && btn.closest('.artifact-card')) location.reload();
           return true;
         })
         .catch(function() {
@@ -136,8 +127,7 @@ export function page(opts: PageOpts): string {
             if (btn) btn.disabled = false;
             return;
           }
-          var row = btn && btn.closest('.device-row');
-          if (row) row.remove();
+          location.reload();
         })
         .catch(function() {
           alert('Revoke failed');
@@ -162,6 +152,10 @@ export function page(opts: PageOpts): string {
             if (btn) btn.disabled = false;
             return;
           }
+          if (action === 'revoke') {
+            location.reload();
+            return;
+          }
           if (res.j && res.j.url) {
             var card = btn && btn.closest('.artifact-card');
             if (card) {
@@ -169,18 +163,6 @@ export function page(opts: PageOpts): string {
               var copy = card.querySelector('[data-copy-url]');
               if (open) open.href = res.j.url;
               if (copy) copy.dataset.copyUrl = res.j.url;
-              var badge = card.querySelector('.artifact-meta .badge');
-              if (badge && res.j.visibility) {
-                badge.textContent = res.j.visibility;
-                var priv = res.j.visibility === 'private' || res.j.visibility === 'secret';
-                badge.className = 'badge ' + (priv ? 'badge-private' : 'badge-public');
-              }
-              if (action === 'revoke') {
-                var shareBtns = card.querySelectorAll('[data-share-action]');
-                shareBtns.forEach(function(b) { b.remove(); });
-                var shareGroup = card.querySelector('[data-share-group]');
-                if (shareGroup) shareGroup.remove();
-              }
             }
             copyText(res.j.url);
           }
@@ -208,32 +190,14 @@ export function page(opts: PageOpts): string {
             if (btn) btn.disabled = false;
             return;
           }
-          var card = btn && btn.closest('.artifact-card');
-          if (expires === 'now') {
-            if (card) card.remove();
-            var stats = document.querySelectorAll('.stat-value');
-            if (stats[0]) {
-              var n = parseInt(stats[0].textContent, 10);
-              if (!isNaN(n) && n > 0) stats[0].textContent = String(n - 1);
-            }
-          } else if (card && res.j && res.j.expires_in) {
-            var expEl = card.querySelector('[data-expires-label]');
-            if (expEl) expEl.textContent = 'expires ' + res.j.expires_in;
-          }
-          var toast = document.getElementById('toast');
-          if (toast) {
-            toast.textContent = expires === 'now' ? 'expired' : 'expiry updated';
-            toast.classList.add('show');
-            setTimeout(function() { toast.classList.remove('show'); }, 1400);
-          }
-          if (btn) btn.disabled = false;
+          location.reload();
         })
         .catch(function() {
           alert('Expiry update failed');
           if (btn) btn.disabled = false;
         });
     }
-  </script>
+  </script>`}
 </body>
 </html>`;
 }
@@ -444,6 +408,60 @@ export interface DashboardArtifact {
   raw_url: string;
   expires_at: string;
   password_protected?: boolean;
+  sizeLabel?: string;
+}
+
+function artifactCard(a: DashboardArtifact): string {
+  const isImg = a.mime.startsWith("image/");
+  const thumb = isImg
+    ? `<img src="${esc(a.raw_url)}" alt="" loading="lazy"/>`
+    : `<span class="artifact-thumb-label">${esc(mimeLabel(a.mime))}</span>`;
+  const expMs = Date.parse(a.expires_at);
+  const expLabel = Number.isFinite(expMs)
+    ? `expires ${formatExpiresIn(expMs)}`
+    : `exp ${a.expires_at.slice(0, 10)}`;
+  const lock = a.password_protected
+    ? `<span class="badge badge-private">password</span>`
+    : "";
+  const panelId = `manage-${a.id}`;
+  const shareGroup =
+    a.visibility === "secret"
+      ? `<div class="manage-group" data-share-group>
+        <span class="manage-label">share link</span>
+        <div class="manage-row">
+          <button class="btn btn-ghost" type="button" data-share-action="rotate" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'rotate', this)">rotate link</button>
+          <button class="btn btn-ghost" type="button" data-share-action="revoke" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'revoke', this)">revoke link</button>
+        </div>
+      </div>`
+      : "";
+  return `<article class="artifact-card">
+    <div class="artifact-thumb">${thumb}</div>
+    <div class="artifact-name" title="${esc(a.filename)}">${esc(a.title || a.filename)}</div>
+    <div class="artifact-meta">
+      ${visibilityBadge(a.visibility)}
+      ${lock}
+      <span class="badge">${esc(mimeLabel(a.mime))}</span>
+      ${a.sizeLabel ? `<span class="artifact-size">${esc(a.sizeLabel)}</span>` : ""}
+    </div>
+    <div class="artifact-expiry">${esc(expLabel)}</div>
+    <div class="artifact-actions" role="group" aria-label="Actions for ${esc(a.title || a.filename)}">
+      <a class="btn btn-primary" href="${esc(a.url)}">open</a>
+      <button class="btn btn-ghost" type="button" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">copy</button>
+      <button class="btn btn-ghost btn-manage" type="button" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">manage <span class="chev" aria-hidden="true"></span></button>
+    </div>
+    <div class="manage-panel" id="${esc(panelId)}" hidden>
+      ${shareGroup}
+      <div class="manage-group">
+        <span class="manage-label">expiry</span>
+        <div class="manage-row">
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '7d', this)">7d</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '30d', this)">30d</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">expire</button>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-block" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">delete</button>
+    </div>
+  </article>`;
 }
 
 export function pageDashboard(
@@ -451,7 +469,7 @@ export function pageDashboard(
   devices: DashboardDevice[],
   artifacts: DashboardArtifact[],
   storage?: { used: number; max: number; usedLabel: string; maxLabel: string },
-  opts?: { logoutUrl?: string; maxFileLabel?: string; settings?: boolean },
+  opts?: { logoutUrl?: string; maxFileLabel?: string; settings?: boolean; browse?: DashboardBrowse },
 ): string {
   const deviceHtml =
     devices.length > 0
@@ -469,61 +487,12 @@ export function pageDashboard(
           .join("")
       : `<div class="empty"><p>No linked devices yet. Run <code>agentdrop link</code> on a machine.</p></div>`;
 
-  const artifactHtml =
-    artifacts.length > 0
-      ? `<div class="grid grid-2">${artifacts
-          .map((a) => {
-            const isImg = a.mime.startsWith("image/");
-            const thumb = isImg
-              ? `<img src="${esc(a.raw_url)}" alt="" loading="lazy"/>`
-              : `<span class="artifact-thumb-label">${esc(mimeLabel(a.mime))}</span>`;
-            const expMs = Date.parse(a.expires_at);
-            const expLabel = Number.isFinite(expMs)
-              ? `expires ${formatExpiresIn(expMs)}`
-              : `exp ${esc(a.expires_at.slice(0, 10))}`;
-            const lock = a.password_protected
-              ? `<span class="badge badge-private">password</span>`
-              : "";
-            const panelId = `manage-${a.id}`;
-            const shareGroup =
-              a.visibility === "secret"
-                ? `<div class="manage-group" data-share-group>
-                  <span class="manage-label">share link</span>
-                  <div class="manage-row">
-                    <button class="btn btn-ghost" type="button" data-share-action="rotate" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'rotate', this)">rotate link</button>
-                    <button class="btn btn-ghost" type="button" data-share-action="revoke" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'revoke', this)">revoke link</button>
-                  </div>
-                </div>`
-                : "";
-            return `<article class="artifact-card">
-              <div class="artifact-thumb">${thumb}</div>
-              <div class="artifact-name" title="${esc(a.filename)}">${esc(a.title || a.filename)}</div>
-              <div class="artifact-meta">
-                ${visibilityBadge(a.visibility)}
-                ${lock}
-                <span class="badge">${esc(mimeLabel(a.mime))}</span>
-              </div>
-              <div class="artifact-expiry" data-expires-label>${esc(expLabel)}</div>
-              <div class="artifact-actions">
-                <a class="btn btn-primary" href="${esc(a.url)}">open</a>
-                <button class="btn btn-ghost" type="button" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">copy</button>
-                <button class="btn btn-ghost btn-manage" type="button" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">manage <span class="chev" aria-hidden="true"></span></button>
-              </div>
-              <div class="manage-panel" id="${esc(panelId)}" hidden>
-                ${shareGroup}
-                <div class="manage-group">
-                  <span class="manage-label">expiry</span>
-                  <div class="manage-row">
-                    <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '7d', this)">7d</button>
-                    <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '30d', this)">30d</button>
-                    <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">expire</button>
-                  </div>
-                </div>
-                <button class="btn btn-danger btn-block" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">delete</button>
-              </div>
-            </article>`;
-          })
-          .join("")}</div>`
+  const browse = opts?.browse;
+  const total = browse?.total ?? artifacts.length;
+  const artifactHtml = artifacts.length
+    ? `<div class="grid grid-2">${artifacts.map(artifactCard).join("")}</div>`
+    : browse && (browse.q || browse.visibility !== "all")
+      ? `<div class="empty"><p>No matching artifacts. Try another title or filename, or <a href="/dashboard">clear filters</a>.</p></div>`
       : `<div class="empty"><p>Nothing here yet. Try <code>agentdrop upload ./file.png</code>.</p></div>`;
 
   const storageHtml = storage
@@ -544,13 +513,15 @@ export function pageDashboard(
         <p class="page-meta"><span class="page-meta-email">${esc(email)}</span> ${fileCap} ${opts?.settings ? '<a href="/dashboard/settings">Instance settings</a>' : ""}</p>
       </div>
       <div class="stat-row">
-        <div><div class="stat-value">${artifacts.length}</div><div class="stat-label">artifacts</div></div>
-        <div><div class="stat-value">${devices.length}</div><div class="stat-label">devices</div></div>
+        <div><div class="stat-value">${total}</div><div class="stat-label">artifacts</div></div>
+        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">devices ↓</a></div></div>
         ${storageHtml}
       </div>
       <h2 class="section-title">artifacts</h2>
+      ${browse && (total || browse.q || browse.visibility !== "all") ? artifactToolbar(browse) : ""}
       ${artifactHtml}
-      <h2 class="section-title">devices</h2>
+      ${browse ? artifactPagination(browse) : ""}
+      <h2 id="devices" class="section-title">devices</h2>
       ${deviceHtml}
     `,
   });

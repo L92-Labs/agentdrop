@@ -146,12 +146,12 @@ export interface Usage {
 }
 
 /** Active (unexpired) usage of an account. */
-export async function accountUsage(db: SqlDatabase, accountId: string): Promise<Usage> {
+export async function accountUsage(db: SqlDatabase, accountId: string, now = Date.now()): Promise<Usage> {
   const row = await db
     .prepare(
       "SELECT COALESCE(SUM(size_bytes), 0) AS bytes, COUNT(*) AS count FROM artifacts WHERE account_id = ? AND expires_at > ?",
     )
-    .bind(accountId, Date.now())
+    .bind(accountId, now)
     .first<{ bytes: number; count: number }>();
   return { bytes: Number(row?.bytes ?? 0), count: Number(row?.count ?? 0) };
 }

@@ -1,10 +1,10 @@
 /** Shared CSS for Worker-rendered HTML pages. Colors and fonts come from src/brand.ts. */
 import { BRAND } from "../brand";
 
-export function sharedStyles(): string {
+export function sharedStyles(loadFonts = true): string {
   const c = BRAND.colors;
   return `
-${BRAND.fontsUrl ? `@import url('${BRAND.fontsUrl}');` : ""}
+${loadFonts && BRAND.fontsUrl ? `@import url('${BRAND.fontsUrl}');` : ""}
 
 :root {
   --bg: ${c.bg};
@@ -73,7 +73,7 @@ main a:not(.btn):hover { border-bottom-color: var(--accent); }
 code { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; word-break: break-word; }
 
 /* Focus: one visible ring everywhere; inset variants where an ancestor clips. */
-a:focus-visible, button:focus-visible, input:focus-visible {
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -247,6 +247,48 @@ h1 {
 }
 .btn-block { width: 100%; }
 
+.admin-nav { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
+.admin-grid, .admin-user { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.admin-user { grid-template-columns: minmax(0, 1fr) 9rem 8rem auto; align-items: center; margin-top: 1rem; overflow-wrap: anywhere; }
+.admin fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+.admin label, .admin legend { font-size: 0.875rem; font-weight: 500; }
+.admin input[type=number], .admin select {
+  display: block; margin: 0.45rem 0; width: 100%; height: 2.75rem; padding: 0 0.7rem;
+  background: var(--bg); color: var(--text); font: 1rem var(--font);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.admin input[type=checkbox] { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.admin p, .admin small { color: var(--text-muted); font-weight: 400; }
+.admin p { font-size: 0.875rem; margin: 0.75rem 0 0; }
+@media (max-width: 760px) {
+  .admin-user { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-user > div, .admin-user button { grid-column: 1 / -1; }
+}
+
+.artifact-filters {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 0.75rem; align-items: end;
+}
+.artifact-filters label {
+  display: grid; gap: 0.35rem; min-width: 0; font-size: 0.8125rem; color: var(--text-muted);
+}
+.artifact-filters input, .artifact-filters select {
+  min-width: 0; width: 100%; padding: 0 0.65rem; font: 1rem var(--font);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text);
+}
+.artifact-filters :is(input, select, button) { height: 2.75rem; }
+.artifact-summary, .artifact-pages {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
+  margin: 1rem 0; color: var(--text-muted); font: 0.8125rem var(--mono);
+}
+.artifact-pages { justify-content: center; }
+.artifact-size { margin-left: auto; color: var(--text-muted); font: 0.75rem var(--mono); }
+@media (max-width: 720px) {
+  .artifact-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .artifact-filters label:first-child, .artifact-filters button { grid-column: 1 / -1; }
+}
+
 .artifact-card {
   display: flex; flex-direction: column; gap: 0.7rem;
   min-width: 0;
@@ -291,6 +333,7 @@ h1 {
   color: var(--text-faint);
 }
 .artifact-actions {
+  margin-top: auto;
   display: grid;
   grid-template-columns: 1fr 1fr auto;
   gap: 0.45rem;
