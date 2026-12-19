@@ -133,7 +133,7 @@ describe("lifecycle features", () => {
     const dash = await api("/dashboard", { accessJwt: jwt, headers: { Accept: "text/html" } });
     const html = await dash.text();
     expect(html).toContain("shareAction");
-    expect(html).toContain("rotate link");
+    expect(html).toContain("Rotate link");
   });
 
   it("PATCH expiry extends TTL and now hides the viewer", async () => {

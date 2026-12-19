@@ -16,7 +16,7 @@ describe("viewer routes", () => {
     expect(html).toContain("agentdrop");
     // No delete control for a visitor who cannot delete.
     expect(html).not.toContain("data-artifact-id=");
-    expect(html).toContain(`<a class="btn btn-primary" href="http://localhost/r/${id}/view.png" download>download</a>`);
+    expect(html).toContain(`<a class="btn btn-primary" href="http://localhost/r/${id}/view.png" download>Download</a>`);
 
     const raw = await api(`/r/${id}/view.png`);
     expect(raw.status).toBe(200);
@@ -198,7 +198,7 @@ describe("viewer routes", () => {
     expect(opened.status).toBe(200);
     const openedHtml = await opened.text();
     expect(openedHtml).toContain("x.txt");
-    expect(openedHtml).toContain('<span class="badge">txt</span>');
+    expect(openedHtml).toContain('<span class="badge">TXT</span>');
     expect(openedHtml).toContain('<span class="badge">12 B</span>');
   });
 
@@ -223,7 +223,7 @@ describe("viewer routes", () => {
     expect(html).toContain("This share is password-protected.");
     expect(html).toContain(`<form method="POST" action="/a/${id}/unlock">`);
     expect(html.includes("Wrong password.")).toBe(wrongPassword);
-    expect(html).not.toMatch(/class="badge(?:-row)?"|\.pdf|application\/pdf|>pdf<|\b3145\b|\d+(?:\.\d+)? (?:B|KB|MB|GB)\b/);
+    expect(html).not.toMatch(/class="badge(?:-row)?"|\.pdf|application\/pdf|>PDF<|\b3145\b|\d+(?:\.\d+)? (?:B|KB|MB|GB)\b/);
   });
 
   it("shows a file object with its size for a file the browser cannot preview", async () => {

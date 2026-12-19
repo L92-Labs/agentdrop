@@ -57,14 +57,14 @@ nav a,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px
 nav a:not([aria-current]):hover{background:#1919200c}
 button:disabled,input:disabled{opacity:.48;cursor:not-allowed}
 .notice,#policyNote:not(:empty){padding:12px 16px;background:#e5f5c6;color:var(--moss);border-radius:12px;margin-bottom:18px}
-.btn{padding:0 17px;min-height:42px;line-height:1.2;font-size:14px;text-transform:capitalize;border:1px solid #19192035}
+.btn{padding:0 17px;min-height:42px;line-height:1.2;font-size:14px;border:1px solid #19192035}
 .btn:hover{border-color:var(--ink)}
 .btn-primary{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .btn-primary:hover{background:#34343c}
 .btn-danger{color:#963621;border-color:#c98474}
 .btn-danger:hover{background:#ffe0d7}
 .btn-block{width:100%}
-.badge,.artifact-size{display:inline-flex;border-radius:20px;font-size:12px;font-weight:700;background:#efefe7;padding:4px 10px;text-transform:capitalize}
+.badge,.artifact-size{display:inline-flex;border-radius:20px;font-size:12px;font-weight:700;background:#efefe7;padding:4px 10px}
 .badge-private{background:#e6defd;color:#443589}
 .badge-public{background:#dff6af;color:#29461f}
 @media(max-width:1040px){.wrap{width:94%}.card{padding:24px 22px}}

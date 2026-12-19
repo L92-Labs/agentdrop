@@ -160,6 +160,7 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .stat-value{font:760 30px/1.1 var(--display);letter-spacing:-.03em}
 .stat-label{font-size:14px;color:var(--quiet);margin-top:5px}
 .artifact-filters .input{max-width:none}
+.artifact-summary a,.tool>a,.stat-label a{display:inline-flex;align-items:center;min-height:24px}
 .artifact-summary{display:flex;gap:1rem;font-size:14px;color:var(--quiet);margin-bottom:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:20px;align-items:start}
 .artifact-card{display:flex;flex-direction:column;background:var(--cream);border:1px solid var(--stroke);border-radius:21px;overflow:hidden;min-width:0;transition:border-color .2s}

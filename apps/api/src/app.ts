@@ -77,9 +77,9 @@ app.get("/skill.md", (c) => {
   });
 });
 
-app.get("/", (c) => c.html(pageLanding(c.get("config").publicBaseUrl, c.get("config").limits)));
+app.get("/", (c) => c.html(pageLanding(c.get("config").publicBaseUrl, c.get("config").limits, c.get("config"))));
 
-app.get("/api", (c) => c.html(pageApiDocs(c.get("config").publicBaseUrl)));
+app.get("/api", (c) => c.html(pageApiDocs(c.get("config").publicBaseUrl, c.get("config"))));
 
 app.get("/demo", (c) => c.html(pageDemo()));
 
