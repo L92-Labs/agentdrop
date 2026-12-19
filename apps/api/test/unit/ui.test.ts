@@ -249,8 +249,12 @@ describe("ui", () => {
 
   it("each artifact card has exactly one primary link: open", () => {
     const html = pageDashboard("u@test.com", [], [artifact(), artifact({ id: "art_2", visibility: "secret" })]);
-    const cards = html.split('<article class="artifact-card">').slice(1);
+    const cards = html.split('<article class="artifact-card"').slice(1);
     expect(cards).toHaveLength(2);
+    expect(html).toContain('aria-labelledby="title-art_abc"');
+    expect(html).toContain('aria-label="Copy link for ');
+    expect(html).toContain('class="skip" href="#main"');
+    expect(html).not.toContain("alert(");
     for (const card of cards) {
       const primaries = card.match(/<a class="btn btn-primary"[^>]*>[^<]*<\/a>/g) ?? [];
       expect(primaries).toHaveLength(1);

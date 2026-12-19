@@ -7,7 +7,7 @@ export const brand = BRAND.name === "agentdrop" ? "Agentdrop" : esc(BRAND.name);
 export const fontLink = BRAND.fontsUrl ? `<link rel="stylesheet" href="${esc(BRAND.fontsUrl)}">` : "";
 
 export function pageHeader(nav: string, account = "") {
-  return `<header><div class="wrap bar">
+  return `<a class="skip" href="#main">Skip to content</a><header><div class="wrap bar">
     <a class="brand" href="/">${mark}${brand}</a>
     ${nav}
     ${account}
@@ -53,11 +53,12 @@ ${pageHeader(`<nav aria-label="Workspace">
     <div class="account-name"><span title="${esc(opts.email)}">${esc(opts.email)}</span><small>${opts.admin ? "Administrator" : "Member"}</small></div>
     ${opts.logoutUrl ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}" title="Log out" aria-label="Log out">${icon("logout")}<span>Log out</span></a>` : ""}
   </div>`)}
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <div class="intro"><div><h1>${opts.title}${sparks}</h1><p>${opts.description}</p></div>${opts.action ?? ""}</div>
   ${opts.body}
-  <footer class="foot row"><a href="/api">API documentation</a>
+</main>
+  <footer class="wrap foot row"><a href="/api">API documentation</a>
     <b>${brand}</b>
   </footer>
-</main>${opts.script}</body></html>`;
+${opts.script}</body></html>`;
 }

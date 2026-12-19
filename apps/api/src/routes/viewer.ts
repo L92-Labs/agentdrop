@@ -116,7 +116,7 @@ viewerRoutes.get("/a/:id", async (c) => {
       art.visibility === "secret"
         ? "This secret link is missing or invalid."
         : "Sign in via Cloudflare Access or use the uploading device token to view this file.";
-    return c.html(pageError("Private artifact", msg, 403), 403);
+    return c.html(pageError("Private artifact", msg, 403, c.get("config").accessEnabled), 403);
   }
   if (!(await passwordOk(c, art))) {
     return c.html(

@@ -59,7 +59,7 @@ export function page(opts: PageOpts): string {
       <a href="/dashboard"${navCurrent("dashboard")}>${icon("box")}Dashboard</a>
       <a href="/api"${navCurrent("docs")}>${icon("doc")}API</a>
     </nav>`, logout)}
-    <main class="wrap">
+    <main class="wrap" id="main" tabindex="-1">
       <div class="container${opts.narrow ? " container-narrow card" : ""}">
         ${opts.body}
       </div>
@@ -144,7 +144,7 @@ export function setupSection(baseUrl: string): string {
         <p class="lead lead-spaced">Paste this prompt into Cursor, Claude Code, or any coding agent on a fresh machine — it installs the skill, creates your token, and verifies the setup.</p>
         <div class="prompt-panel">
           <textarea id="setup-prompt" class="prompt-source" readonly aria-hidden="true" tabindex="-1">${esc(prompt)}</textarea>
-          <button class="btn btn-primary prompt-copy" type="button" onclick="copyText(document.getElementById('setup-prompt').value)">Copy setup prompt</button>
+          <button class="btn btn-primary prompt-copy" type="button" onclick="copyText(document.getElementById('setup-prompt').value, 'Setup prompt copied')">Copy setup prompt</button>
           <pre class="prompt-text" tabindex="0" role="region" aria-label="Setup prompt">${esc(prompt)}</pre>
         </div>
         <p class="meta-links">Skill source: <a href="${esc(baseUrl)}/skill.md">${esc(baseUrl)}/skill.md</a> · optional MCP at <code>${esc(baseUrl)}/mcp</code></p>
@@ -330,10 +330,10 @@ function artifactCard(a: DashboardArtifact): string {
         </div>
       </div>`
       : "";
-  return `<article class="artifact-card">
+  return `<article class="artifact-card" aria-labelledby="title-${esc(a.id)}">
     <div class="artifact-thumb" aria-hidden="true">${thumbnail(a)}</div>
     <div class="card-body">
-      <div class="artifact-name" title="${esc(a.title || a.filename)}">${esc(a.title || a.filename)}</div>
+      <h2 class="artifact-name" id="title-${esc(a.id)}" title="${esc(a.title || a.filename)}">${esc(a.title || a.filename)}</h2>
       <div class="card-file" title="${esc(a.filename)}">${esc(a.title ? a.filename : a.mime)}</div>
       <div class="artifact-meta">
         ${visibilityBadge(a.visibility)}
@@ -346,9 +346,9 @@ function artifactCard(a: DashboardArtifact): string {
       </div>
     </div>
     <div class="artifact-actions" role="group" aria-label="Actions for ${esc(a.title || a.filename)}">
-      <a class="btn btn-primary" href="${esc(a.url)}">open</a>
-      <button class="btn btn-ghost" type="button" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">copy</button>
-      <button class="btn btn-ghost btn-manage" type="button" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">manage <span class="chev" aria-hidden="true"></span></button>
+      <a class="btn btn-primary" aria-label="Open ${esc(a.title || a.filename)}" href="${esc(a.url)}">open</a>
+      <button class="btn btn-ghost" type="button" aria-label="Copy link for ${esc(a.title || a.filename)}" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">copy</button>
+      <button class="btn btn-ghost btn-manage" type="button" aria-label="Manage ${esc(a.title || a.filename)}" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">manage <span class="chev" aria-hidden="true"></span></button>
     </div>
     <div class="manage-panel" id="${esc(panelId)}" hidden>
       ${shareGroup}
@@ -360,7 +360,7 @@ function artifactCard(a: DashboardArtifact): string {
           <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">Expire now</button>
         </div>
       </div>
-      <button class="btn btn-danger btn-block" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">delete</button>
+      <button class="btn btn-danger btn-block" aria-label="Delete ${esc(a.title || a.filename)}" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">delete</button>
     </div>
   </article>`;
 }
@@ -409,7 +409,7 @@ export function pageDashboard(
     body: `
       <div class="stat-row">
         <div><div class="stat-value">${total}</div><div class="stat-label">Active artifacts</div></div>
-        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">Linked devices ↓</a></div></div>
+        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">Linked devices <span aria-hidden="true">↓</span></a></div></div>
         ${storageHtml}
       </div>
       ${browse && (total || browse.q || browse.visibility !== "all") ? artifactToolbar(browse) : ""}
@@ -544,18 +544,20 @@ export function pagePasswordGate(opts: {
   });
 }
 
-export function pageLinkApprove(code: string, email: string): string {
+export function pageLinkApprove(code: string, email: string, device?: string): string {
   return page({
     title: "link device",
     narrow: true,
     body: `
       <h1>Link this machine</h1>
-      <p class="lead">Approve adding an agent device to your account.</p>
+      <p class="lead">Check that the code matches your machine before approving.</p>
+      ${device ? `<p class="meta-note">Device <strong>${esc(device)}</strong></p>` : ""}
       <div class="code-display">${esc(code)}</div>
       <p class="meta-note">${esc(email)}</p>
       <form class="stack-top" method="POST" action="/link/${esc(code)}">
         <button class="btn btn-primary btn-block" type="submit">Approve</button>
       </form>
+      <a class="btn btn-ghost btn-block stack-top" href="/dashboard">Cancel</a>
     `,
   });
 }
@@ -711,7 +713,7 @@ export function formError(c: Context<AppContext>, message: string, status: 400 |
   return c.html(pageError(title, message, status), status);
 }
 
-export function pageError(title: string, message: string, code?: number): string {
+export function pageError(title: string, message: string, code?: number, dashboard = false): string {
   return page({
     title,
     narrow: true,
@@ -719,6 +721,7 @@ export function pageError(title: string, message: string, code?: number): string
       <p class="error-code">${code ?? ""}</p>
       <h1>${esc(title)}</h1>
       <p class="lead">${esc(message)}</p>
+      ${dashboard ? '<a class="btn btn-primary btn-block stack-top" href="/dashboard">Open dashboard</a>' : ""}
       <a class="btn btn-ghost btn-block stack-top" href="/">Home</a>
     `,
   });

@@ -116,7 +116,7 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 
 On Cloudflare Access deployments, the header shows Log out beside the signed-in account on Artifacts, Settings and Users.
 
-The dashboard lists active artifacts for the signed-in account, 24 per page.
+The browser restores the relevant list position after gallery changes and reports failures inline. The dashboard lists active artifacts for the signed-in account, 24 per page.
 Use `q` for a literal substring of the title or filename (up to 200 characters,
 ASCII case-insensitive), `visibility` for `all`, `public`, `private` or `secret`,
 and `sort` for `newest` (default), `oldest`, `name` (title or filename), `expiry` (soonest) or `size` (largest).
