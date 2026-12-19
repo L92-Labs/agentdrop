@@ -9,6 +9,7 @@ import {
   page,
   pageApiDocs,
   pageDashboard,
+  pageDemo,
   pageError,
   pageExpired,
   pageLanding,
@@ -100,7 +101,8 @@ describe("ui", () => {
     expect(html).toContain("setExpiry");
     expect(html).toContain(">7d</button>");
     expect(html).toContain(">expire</button>");
-    expect(html).toContain('<a class="btn btn-ghost topbar-logout"');
+    expect(html.split("</header>")[0]).toContain('<a class="btn btn-ghost topbar-logout"');
+    expect(pageDashboard("member@test.com", [], [])).not.toContain('aria-label="Log out"');
   });
 
   it("pageViewer shows delete only when the viewer can delete", () => {
@@ -200,11 +202,8 @@ describe("ui", () => {
     expect(html).not.toContain('class="badge-row"');
   });
 
-  it("clips horizontal overflow only on the viewer while preserving sticky actions", () => {
+  it("keeps viewer actions sticky and scrolls long commands inside their terminal", () => {
     const css = sharedStyles();
-    expect(css).toMatch(/body \{[^}]*overflow-x: hidden;[^}]*\}/);
-    expect(css).not.toMatch(/body \{[^}]*overflow-x: clip;/);
-    expect(css).toContain("body:has(.viewer-toolbar) { overflow-x: clip; }");
     expect(css).toMatch(/\.viewer-toolbar \{\s*position: sticky;/);
     expect(css).toContain(".terminal pre.code { overflow-x: visible; width: max-content; min-width: 100%; }");
   });
@@ -261,9 +260,9 @@ describe("ui", () => {
     expect(brand).toBeGreaterThan(-1);
     expect(nav).toBeGreaterThan(brand);
     expect(logout).toBeGreaterThan(nav);
-    expect(withLogout).not.toContain('class="topbar-inner topbar-inner--nolog"');
+
     const without = page({ title: "x", body: "" });
-    expect(without).toContain('class="topbar-inner topbar-inner--nolog"');
+    expect(without).toContain('<div class="wrap bar">');
     expect(without).not.toContain("Log out");
   });
 
@@ -283,8 +282,9 @@ describe("ui", () => {
     expect(html).toContain("w.removeAttribute('tabindex')");
   });
 
-  it("no page or viewer branch emits inline style attributes", () => {
+  it("every page and preview uses the workspace header and fonts without inline style attributes", () => {
     const pages = [
+      pageDemo(),
       pageLanding("http://localhost", DEFAULT_LIMITS),
       pageDashboard("u@test.com", [{ id: "dvc_1", label: "box" }, { id: "dvc_2", label: null }], [
         artifact(),
@@ -309,7 +309,13 @@ describe("ui", () => {
       viewer("application/octet-stream"),
       viewer("application/octet-stream", { filename: "b.bin", sizeBytes: 41_137 }),
     ];
-    for (const html of pages) expect(html).not.toMatch(/\sstyle\s*=/i);
+    for (const html of pages) {
+      expect(html).not.toMatch(/\sstyle\s*=/i);
+      expect(html).toContain('<a class="brand" href="/"><svg');
+      expect(html).toContain('href="/assets/workspace-fonts-v1.css"');
+      expect(html).toContain('background:var(--paper)');
+      expect(html).not.toContain("fonts.googleapis.com");
+    }
   });
 
   it("markdown viewer stage gets the doc surface only when rendered", () => {

@@ -6,7 +6,7 @@
 | Visibility policy (default and allowed) | `DEFAULT_VISIBILITY`, `ALLOWED_VISIBILITIES` (see [below](#visibility-policy)) | No |
 | Domain, CORS, Access, Turnstile, enroll token | Worker variables and secrets ([SELF_HOSTING.md](SELF_HOSTING.md)) | No |
 | Name, landing copy, colors, fonts, footer source link | `apps/api/src/brand.ts` | One file |
-| Page layout and styles | `apps/api/src/lib/ui.ts`, `ui-css.ts` | Yes |
+| Page layout and styles | `apps/api/src/lib/ui.ts`, `base-css.ts`, `ui-css.ts`, `workspace-css.ts` | Yes |
 | CLI name | `packages/cli` | Yes |
 
 ## Branding: `apps/api/src/brand.ts`
@@ -18,16 +18,16 @@ export const BRAND = {
   footer: "ACME internal · contact it@acme.example",
   heroTitle: "Your agents' files, one link away.",
   heroLead: "Upload from any machine with one token. Share links with your team.",
-  fontsUrl: "",                       // "" = system fonts, no Google Fonts request
+  fontsUrl: "",                       // "" skips the bundled stylesheet
   fonts: { display: "system-ui, sans-serif", body: "system-ui, sans-serif", mono: "ui-monospace, monospace" },
-  colors: { accent: "#2f6fed", accentHover: "#4a83f0", accentDim: "rgba(47,111,237,0.14)", /* … */ },
+  colors: { accent: "#c3f655", link: "#375b23", /* … */ },
 };
 ```
 
 The name and copy appear in every page title, the top bar, the footer, the
 landing page and the agent skill (`/skill.md`). The colors become the CSS
-variables that every page uses. The UI is dark-only, so keep `bg` and
-`surface` dark and `text` light.
+variables that every page uses. Keep `bg` and `surface` light and `text` dark.
+The default stylesheet serves Bricolage and Manrope from this instance.
 
 If you deployed with the button, edit the file in the repository it created.
 Each push redeploys.

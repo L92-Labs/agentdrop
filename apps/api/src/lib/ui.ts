@@ -1,6 +1,9 @@
 /** Server-rendered UI (Worker HTML pages). Branding comes from src/brand.ts. */
 
-import { workspacePage } from "./workspace";
+import type { Context } from "hono";
+import type { AppContext } from "../middleware";
+import { fontLink, pageHeader, workspacePage } from "./workspace";
+import { icon, sparks } from "./workspace-art";
 import { actionScript } from "./ui-actions";
 import type { Limits } from "../limits";
 import type { DashboardBrowse } from "./dashboard";
@@ -21,10 +24,6 @@ import { sharedStyles } from "./ui-css";
 function formatMb(bytes: number): string {
   const mb = bytes / (1024 * 1024);
   return mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${+mb.toFixed(1)} MB`;
-}
-
-export function brandMark(): string {
-  return `<span class="brand-mark" aria-hidden="true"></span>`;
 }
 
 export interface PageOpts {
@@ -50,27 +49,22 @@ export function page(opts: PageOpts): string {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
   <meta name="description" content="${esc(opts.description ?? BRAND.description)}"/>
   <title>${esc(opts.title)} · ${esc(BRAND.name)}</title>
+  ${fontLink}
   <style>${sharedStyles()}</style>
 </head>
 <body>
   <div class="shell">
-    <header class="topbar">
-      <div class="topbar-inner${opts.logoutUrl ? "" : " topbar-inner--nolog"}">
-        <a class="brand" href="/">${brandMark()} ${esc(BRAND.name)}</a>
-        <nav class="nav" aria-label="Main">
-          <a href="/"${navCurrent("home")}>Home</a>
-          <a href="/dashboard"${navCurrent("dashboard")}>Dashboard</a>
-          <a href="/api"${navCurrent("docs")}>API</a>
-        </nav>
-        ${logout}
-      </div>
-    </header>
-    <main>
-      <div class="container${opts.narrow ? " container-narrow" : ""}">
+    ${pageHeader(`<nav class="nav" aria-label="Main">
+      <a href="/"${navCurrent("home")}>${icon("globe")}Home</a>
+      <a href="/dashboard"${navCurrent("dashboard")}>${icon("box")}Dashboard</a>
+      <a href="/api"${navCurrent("docs")}>${icon("doc")}API</a>
+    </nav>`, logout)}
+    <main class="wrap">
+      <div class="container${opts.narrow ? " container-narrow card" : ""}">
         ${opts.body}
       </div>
     </main>
-    <footer class="footer"><div class="footer-inner">${esc(BRAND.footer)}${
+    <footer class="wrap foot"><div>${esc(BRAND.footer)}${
       BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">source</a>` : ""
     }</div></footer>
   </div>
@@ -170,7 +164,7 @@ export function pageDemo(): string {
   return page({
     title: "Sample share",
     body: `
-      <h1>Sample share</h1>
+      <h1>Sample share${sparks}</h1>
       <p class="lead">Preview a sample file and see what viewers see when a share expires. This demo runs in your browser.</p>
       <div class="card stack-top">
         <p>Sample file <strong>release-notes.md</strong></p>
@@ -498,6 +492,7 @@ export function pageViewer(opts: {
 
   return page({
     title,
+    activeNav: "dashboard",
     body: `
       <div class="viewer-toolbar">
         <div class="viewer-title">
@@ -597,7 +592,7 @@ export function pageVerify(siteKey: string, action: string): string {
       <div class="card stack-top" id="card">
         <form id="f" method="POST" action="${esc(action)}">
           <div class="turnstile-wrap" id="turnstile-wrap" tabindex="0" role="region" aria-label="Verification challenge">
-            <div id="turnstile" class="cf-turnstile" data-sitekey="${esc(siteKey)}" data-theme="dark" data-callback="onTurnstile"></div>
+            <div id="turnstile" class="cf-turnstile" data-sitekey="${esc(siteKey)}" data-theme="light" data-callback="onTurnstile"></div>
           </div>
         </form>
         <script>
@@ -658,7 +653,7 @@ export function pageApiDocs(baseUrl: string): string {
     description: "HTTP API for agent machines",
     body: `
       <div class="page-head">
-        <h1>API reference</h1>
+        <h1>API reference${sparks}</h1>
         <p class="lead">Machine uploads use bearer tokens. Dashboard and device linking require Cloudflare Access.</p>
       </div>
       <h2 class="section-title">quick start</h2>
@@ -705,6 +700,13 @@ curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
       </div>
     `,
   });
+}
+
+/** Preserve text responses for scripts that submit forms without a browser. */
+export function formError(c: Context<AppContext>, message: string, status: 400 | 401 | 403 | 404) {
+  if (!c.req.header("Accept")?.includes("text/html")) return c.text(message, status);
+  const title = { 400: "Check your input", 401: "Sign in required", 403: "Access denied", 404: "Not found" }[status];
+  return c.html(pageError(title, message, status), status);
 }
 
 export function pageError(title: string, message: string, code?: number): string {

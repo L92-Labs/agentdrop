@@ -51,6 +51,8 @@ for a single linked device. Setting it back to NULL restores the default.
 
 ## Milestones
 
+- [x] Consistent branding and controls across the workspace and all public pages
+
 - [x] Unified admin and gallery navigation, searchable user roles, individual quota dialogs and artifact lifetime indicators
 
 - [x] First verified administrator, account usage, per-user quotas and environment-bounded upload settings

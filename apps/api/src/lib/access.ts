@@ -1,5 +1,11 @@
 import type { SqlDatabase } from "../ports";
 
+export function accessLogoutUrl(teamDomain: string | undefined, returnTo: string): string | undefined {
+  const team = (teamDomain ?? "").replace(/\/$/, "");
+  if (!team) return undefined;
+  return `${team}/cdn-cgi/access/logout?returnTo=${encodeURIComponent(returnTo)}`;
+}
+
 interface AccessJwtPayload {
   sub?: string;
   email?: string;

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { linkCode } from "../lib/ids";
-import { pageExpired, pageLinkApprove, pageLinkSuccess } from "../lib/ui";
+import { formError, pageExpired, pageLinkApprove, pageLinkSuccess } from "../lib/ui";
 import type { AppContext } from "../middleware";
 
 export const linkRoutes = new Hono<AppContext>();
@@ -46,7 +46,7 @@ linkRoutes.get("/api/v1/link/status", async (c) => {
 linkRoutes.get("/link/:code", async (c) => {
   const account = c.get("accessAccount");
   if (!account) {
-    return c.text("Login via Cloudflare Access required", 401);
+    return formError(c, "Login via Cloudflare Access required", 401);
   }
 
   const code = c.req.param("code");
@@ -65,7 +65,7 @@ linkRoutes.get("/link/:code", async (c) => {
 
 linkRoutes.post("/link/:code", async (c) => {
   const account = c.get("accessAccount");
-  if (!account) return c.text("Unauthorized", 401);
+  if (!account) return formError(c, "Unauthorized", 401);
 
   const code = c.req.param("code");
   const req = await c.env.DB.prepare(

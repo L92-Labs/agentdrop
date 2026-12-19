@@ -1,21 +1,16 @@
 import { Hono } from "hono";
+import { accessLogoutUrl } from "../lib/access";
 import { accountUsage, artifactUrls, formatBytes } from "../lib/device";
 import { browseArtifacts } from "../lib/dashboard";
 import { formatExpiresIn, resolvePatchExpires } from "../lib/expiry";
 import { isAdmin } from "../lib/admin";
 import { iso } from "../lib/ids";
 import { mintShareToken } from "../lib/upload";
-import { pageDashboard, pageError, type DashboardDevice } from "../lib/ui";
+import { formError, pageDashboard, pageError, type DashboardDevice } from "../lib/ui";
 import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 export const accountRoutes = new Hono<AppContext>();
-
-function accessLogoutUrl(teamDomain: string, returnTo: string): string | undefined {
-  const team = (teamDomain ?? "").replace(/\/$/, "");
-  if (!team) return undefined;
-  return `${team}/cdn-cgi/access/logout?returnTo=${encodeURIComponent(returnTo)}`;
-}
 
 accountRoutes.get("/dashboard", async (c) => {
   if (!c.get("config").accessEnabled) {
@@ -29,7 +24,7 @@ accountRoutes.get("/dashboard", async (c) => {
     );
   }
   const account = c.get("accessAccount");
-  if (!account) return c.text("Sign in through the configured identity provider", 401);
+  if (!account) return formError(c, "Sign in through the configured identity provider", 401);
 
   c.header("Cache-Control", "private, no-store");
   const devices = await c.env.DB.prepare(
@@ -57,7 +52,7 @@ accountRoutes.get("/dashboard", async (c) => {
       },
       {
         browse,
-        logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN ?? "", base),
+        logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, base),
         maxFileLabel: formatBytes(limits.maxFileBytes),
         settings: await isAdmin(c.env, account),
       },

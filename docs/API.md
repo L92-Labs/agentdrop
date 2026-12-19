@@ -4,6 +4,8 @@ Base URL: your instance, for example `https://drop.example.com`. Each instance
 also renders a short version of this page at `/api`. The agent-facing skill at
 `/skill.md` includes the limits that instance is running with.
 
+The viewer and other HTML pages use the same local fonts and controls as the dashboard. Raw files and sandboxed HTML renders retain their original content.
+
 The [self-hosting guide](SELF_HOSTING.md#run-with-docker-optional) describes running the API on Docker or directly with Node.js 24.
 
 ## Authentication
@@ -111,6 +113,8 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 | `GET`/`POST` | `/link/:code` | Approval page, behind Access |
 | `GET` | `/api/v1/account` | Devices, artifacts, limits and usage for the signed-in account |
 | `GET` | `/dashboard` | Dashboard. Under `/dashboard/…`: artifact delete, share rotate/revoke, expiry `PATCH`, and device revoke. |
+
+On Cloudflare Access deployments, the header shows Log out beside the signed-in account on Artifacts, Settings and Users.
 
 The dashboard lists active artifacts for the signed-in account, 24 per page.
 Use `q` for a literal substring of the title or filename (up to 200 characters,
