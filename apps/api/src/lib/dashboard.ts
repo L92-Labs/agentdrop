@@ -84,6 +84,7 @@ export async function browseArtifacts(db: SqlDatabase, accountId: string, base: 
     expires_at: iso(row.expires_at),
     createdAt: row.created_at,
     password_protected: Boolean(row.locked),
+    sizeBytes: row.size_bytes,
     sizeLabel: formatBytes(row.size_bytes),
   }));
   return { artifacts, browse, used: usage.bytes };

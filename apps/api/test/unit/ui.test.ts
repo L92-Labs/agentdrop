@@ -247,6 +247,18 @@ describe("ui", () => {
     expect(html.match(/class="av"/g)).toHaveLength(2);
   });
 
+  it("bounds preview bytes and skips locked, oversized and unknown-size images", () => {
+    const files = [1_500_001, undefined, 1_400_000, 1_500_000, 100_001, 100_000, 1].map((sizeBytes, i) =>
+      artifact({ id: "art_" + i, sizeBytes, raw_url: "/preview/" + i }));
+    const html = pageDashboard("member@example.test", [], [
+      artifact({ password_protected: true, sizeBytes: 50 }), ...files,
+    ]);
+    expect(Array.from(html.matchAll(/<img src="([^"]+)"/g), match => match[1])).toEqual([
+      "/preview/2", "/preview/3", "/preview/5",
+    ]);
+    expect(html.match(/class="t-photo"/g)).toHaveLength(5);
+  });
+
   it("each artifact card has exactly one primary link: open", () => {
     const html = pageDashboard("u@test.com", [], [artifact(), artifact({ id: "art_2", visibility: "secret" })]);
     const cards = html.split('<article class="artifact-card"').slice(1);

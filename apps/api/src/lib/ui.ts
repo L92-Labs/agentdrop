@@ -280,15 +280,35 @@ export interface DashboardArtifact {
   expires_at: string;
   password_protected?: boolean;
   sizeLabel?: string;
+  sizeBytes?: number;
   createdAt?: number;
 }
 
-function thumbnail(a: DashboardArtifact): string {
+// Reserve in display order using stored bytes, never rounded display labels.
+function galleryCards(artifacts: DashboardArtifact[]) {
+  let remaining = 3_000_000;
+  return artifacts.map(a => {
+    const bytes = a.sizeBytes ?? 0;
+    const preview = mimeKind(a.mime) === "image" && !a.password_protected &&
+      bytes > 0 && bytes <= 1_500_000 && bytes <= remaining;
+    if (preview) remaining -= bytes;
+    return artifactCard(a, preview);
+  }).join("");
+}
+
+function thumbnail(a: DashboardArtifact, preview: boolean): string {
   const type = mimeKind(a.mime);
   const label = fileExtLabel(a.filename);
   const tag = `<span class="ext">${esc(label === "file" ? mimeLabel(a.mime) : label)}</span>`;
-  if (type === "image" && !a.password_protected) {
+  if (preview) {
     return `<img src="${esc(a.raw_url)}" alt="" loading="lazy" decoding="async"/>${tag}`;
+  }
+  if (type === "image") {
+    return `<div class="t-photo"><svg viewBox="0 0 180 100" aria-hidden="true">
+      <circle cx="133" cy="29" r="16" fill="var(--lemon)"/>
+      <path d="M0 89 52 31 116 100H0Z" fill="#957eff"/>
+      <path d="M53 100 117 51 180 96V100Z" fill="#694de8"/>
+    </svg></div>${tag}`;
   }
   if (type === "html") {
     return `<div class="t-web"><div class="window"><i></i><i></i><i></i></div>
@@ -308,7 +328,7 @@ function thumbnail(a: DashboardArtifact): string {
   return `<div class="pattern"></div>${tag}`;
 }
 
-function artifactCard(a: DashboardArtifact): string {
+function artifactCard(a: DashboardArtifact, preview: boolean): string {
   const expMs = Date.parse(a.expires_at);
   const expLabel = Number.isFinite(expMs)
     ? `expires ${formatExpiresIn(expMs)}`
@@ -331,7 +351,7 @@ function artifactCard(a: DashboardArtifact): string {
       </div>`
       : "";
   return `<article class="artifact-card" aria-labelledby="title-${esc(a.id)}">
-    <div class="artifact-thumb" aria-hidden="true">${thumbnail(a)}</div>
+    <div class="artifact-thumb" aria-hidden="true">${thumbnail(a, preview)}</div>
     <div class="card-body">
       <h2 class="artifact-name" id="title-${esc(a.id)}" title="${esc(a.title || a.filename)}">${esc(a.title || a.filename)}</h2>
       <div class="card-file" title="${esc(a.filename)}">${esc(a.title ? a.filename : a.mime)}</div>
@@ -391,7 +411,7 @@ export function pageDashboard(
   const browse = opts?.browse;
   const total = browse?.total ?? artifacts.length;
   const artifactHtml = artifacts.length
-    ? `<div class="grid grid-2">${artifacts.map(artifactCard).join("")}</div>`
+    ? `<div class="grid grid-2">${galleryCards(artifacts)}</div>`
     : browse && (browse.q || browse.visibility !== "all")
       ? `<div class="empty"><p>No matching artifacts. Try another title or filename, or <a href="/dashboard">clear filters</a>.</p></div>`
       : `<div class="empty"><p>Nothing here yet. Try <code>agentdrop upload ./file.png</code>.</p></div>`;
