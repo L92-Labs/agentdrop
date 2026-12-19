@@ -3,10 +3,12 @@ import { accountUsage, artifactUrls, formatBytes } from "./device";
 import { iso } from "./ids";
 
 export const PAGE_SIZE = 24;
-export const visibilityOptions = { all: "All", public: "Public", private: "Private", secret: "Secret" };
-export const sortOptions = { newest: "Newest first", expiry: "Expiring first", size: "Largest first" };
+export const visibilityOptions = { all: "All visibility", public: "Public", private: "Private", secret: "Secret" };
+export const sortOptions = { newest: "Newest first", oldest: "Oldest first", expiry: "Expiring first", size: "Largest first", name: "Name" };
 const orderBy: Record<keyof typeof sortOptions, string> = {
   newest: "created_at DESC",
+  oldest: "created_at ASC",
+  name: "COALESCE(NULLIF(title, ''), filename) COLLATE NOCASE ASC",
   expiry: "expires_at ASC",
   size: "size_bytes DESC",
 };
@@ -28,6 +30,7 @@ interface ArtifactRow {
   visibility: string;
   share_token: string | null;
   expires_at: number;
+  created_at: number;
   size_bytes: number;
   locked: number;
 }
@@ -37,7 +40,7 @@ export async function browseArtifacts(db: SqlDatabase, accountId: string, base: 
   const access = params.get("visibility");
   const visibility = access === "public" || access === "private" || access === "secret" ? access : "all";
   const sortBy = params.get("sort");
-  const sort = sortBy === "expiry" || sortBy === "size" ? sortBy : "newest";
+  const sort = sortBy === "expiry" || sortBy === "size" || sortBy === "oldest" || sortBy === "name" ? sortBy : "newest";
   const now = Date.now();
   const args: (string | number)[] = [accountId, now];
   let where = "account_id = ? AND expires_at > ?";
@@ -64,7 +67,7 @@ export async function browseArtifacts(db: SqlDatabase, accountId: string, base: 
   const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, last) : 1;
   const browse: DashboardBrowse = { q, visibility, sort, page, matches, total: usage.count };
   const rows = await db.prepare(
-    `SELECT id, filename, title, mime, visibility, share_token, expires_at, size_bytes,
+    `SELECT id, filename, title, mime, visibility, share_token, created_at, expires_at, size_bytes,
             password_hash IS NOT NULL AS locked
      FROM artifacts WHERE ${where} ORDER BY ${orderBy[sort]}, id DESC LIMIT ? OFFSET ?`,
   ).bind(...args, PAGE_SIZE, (page - 1) * PAGE_SIZE).all<ArtifactRow>();
@@ -79,6 +82,7 @@ export async function browseArtifacts(db: SqlDatabase, accountId: string, base: 
       shareToken: row.visibility === "secret" ? row.share_token : null,
     }),
     expires_at: iso(row.expires_at),
+    createdAt: row.created_at,
     password_protected: Boolean(row.locked),
     sizeLabel: formatBytes(row.size_bytes),
   }));

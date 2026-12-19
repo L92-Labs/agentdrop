@@ -43,6 +43,12 @@ describe("artifact browser", () => {
     const early = await dashboard(jwt, "visibility=private&sort=expiry&page=-2");
     expect(early).toContain("report-1.txt");
     expect(early).not.toContain("report-201.txt");
+    const oldest = await dashboard(jwt, "visibility=private&sort=oldest");
+    expect(oldest).toContain("report-1.txt");
+    expect(oldest).not.toContain("report-201.txt");
+    const byName = await dashboard(jwt, "visibility=private&sort=name");
+    expect(byName.indexOf("report-100.txt")).toBeLessThan(byName.indexOf("report-11.txt"));
+    expect(byName).toContain('aria-label="Lifetime remaining"');
     const title = await dashboard(jwt, "q=100%25_Ready");
     expect(title).toContain("1–1 of 1");
     expect(title).toContain("other.png");

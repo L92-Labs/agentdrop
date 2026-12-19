@@ -1,10 +1,10 @@
 /** Shared CSS for Worker-rendered HTML pages. Colors and fonts come from src/brand.ts. */
 import { BRAND } from "../brand";
 
-export function sharedStyles(loadFonts = true): string {
+export function sharedStyles(): string {
   const c = BRAND.colors;
   return `
-${loadFonts && BRAND.fontsUrl ? `@import url('${BRAND.fontsUrl}');` : ""}
+${BRAND.fontsUrl ? `@import url('${BRAND.fontsUrl}');` : ""}
 
 :root {
   --bg: ${c.bg};
@@ -247,152 +247,6 @@ h1 {
 }
 .btn-block { width: 100%; }
 
-.admin-nav { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
-.admin-grid, .admin-user { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
-.admin-user { grid-template-columns: minmax(0, 1fr) 9rem 8rem auto; align-items: center; margin-top: 1rem; overflow-wrap: anywhere; }
-.admin fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
-.admin label, .admin legend { font-size: 0.875rem; font-weight: 500; }
-.admin input[type=number], .admin select {
-  display: block; margin: 0.45rem 0; width: 100%; height: 2.75rem; padding: 0 0.7rem;
-  background: var(--bg); color: var(--text); font: 1rem var(--font);
-  border: 1px solid var(--border); border-radius: var(--radius);
-}
-.admin input[type=checkbox] { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; vertical-align: middle; }
-.admin p, .admin small { color: var(--text-muted); font-weight: 400; }
-.admin p { font-size: 0.875rem; margin: 0.75rem 0 0; }
-@media (max-width: 760px) {
-  .admin-user { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-user > div, .admin-user button { grid-column: 1 / -1; }
-}
-
-.artifact-filters {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;
-  gap: 0.75rem; align-items: end;
-}
-.artifact-filters label {
-  display: grid; gap: 0.35rem; min-width: 0; font-size: 0.8125rem; color: var(--text-muted);
-}
-.artifact-filters input, .artifact-filters select {
-  min-width: 0; width: 100%; padding: 0 0.65rem; font: 1rem var(--font);
-  border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--surface); color: var(--text);
-}
-.artifact-filters :is(input, select, button) { height: 2.75rem; }
-.artifact-summary, .artifact-pages {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
-  margin: 1rem 0; color: var(--text-muted); font: 0.8125rem var(--mono);
-}
-.artifact-pages { justify-content: center; }
-.artifact-size { margin-left: auto; color: var(--text-muted); font: 0.75rem var(--mono); }
-@media (max-width: 720px) {
-  .artifact-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .artifact-filters label:first-child, .artifact-filters button { grid-column: 1 / -1; }
-}
-
-.artifact-card {
-  display: flex; flex-direction: column; gap: 0.7rem;
-  min-width: 0;
-  padding: 0.9rem;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--border-soft);
-  transition: border-color 0.15s;
-}
-.artifact-card:hover {
-  border-color: var(--border);
-  border-top-color: var(--accent);
-}
-.artifact-thumb {
-  aspect-ratio: 16/10;
-  border-radius: 4px;
-  background: var(--bg);
-  border: 1px solid var(--border-soft);
-  display: grid; place-items: center;
-  overflow: hidden;
-}
-.artifact-thumb img {
-  width: 100%; height: 100%; object-fit: cover;
-}
-.artifact-thumb-label {
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  color: var(--text-faint);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.artifact-name {
-  font-weight: 500; font-size: 0.9375rem;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.artifact-meta { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
-.artifact-expiry {
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.03em;
-  color: var(--text-faint);
-}
-.artifact-actions {
-  margin-top: auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 0.45rem;
-}
-.artifact-actions .btn { min-width: 0; padding: 0.45rem 0.65rem; font-size: 0.8125rem; }
-.chev {
-  width: 0.4rem; height: 0.4rem;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.15s;
-}
-.btn-manage[aria-expanded="true"] { color: var(--text); border-color: var(--text-faint); }
-.btn-manage[aria-expanded="true"] .chev { transform: translateY(1px) rotate(-135deg); }
-.manage-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-soft);
-}
-.manage-panel[hidden] { display: none; }
-.manage-group { display: flex; flex-direction: column; gap: 0.4rem; }
-.manage-label {
-  font-family: var(--mono);
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
-}
-.manage-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.manage-row .btn { flex: 1 1 auto; padding: 0.4rem 0.65rem; font-size: 0.8125rem; }
-.manage-panel > .btn { padding: 0.45rem 0.65rem; font-size: 0.8125rem; }
-
-.device-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-.device-row:last-child { border-bottom: none; }
-.device-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.device-id {
-  font-size: 0.75rem;
-  color: var(--text-faint);
-  word-break: break-all;
-}
-.device-name > code:only-child { font-size: 0.8125rem; color: var(--text); word-break: break-all; }
-
-.empty {
-  padding: 2.5rem 0;
-  color: var(--text-muted);
-  font-size: 0.9375rem;
-}
-.empty p { margin: 0; max-width: 36ch; }
-.empty code { color: var(--text); }
-
 .hero-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -469,29 +323,6 @@ h1 {
   font-size: 1.0625rem;
 }
 .page-meta-email { min-width: 0; overflow-wrap: anywhere; }
-
-.stat-row {
-  display: flex; gap: 2.5rem;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  margin-bottom: 0.25rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border-soft);
-}
-.stat-value {
-  font-family: var(--display);
-  font-size: 2rem; font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  line-height: 1;
-}
-.stat-label {
-  font-family: var(--mono);
-  font-size: 0.6875rem; color: var(--text-faint);
-  margin-top: 0.35rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
 
 .viewer-stage {
   border-radius: var(--radius);
@@ -844,8 +675,6 @@ pre.code code { font-family: inherit; }
   .lead { max-width: none; }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .card { padding: 1rem; }
-  .stat-row { gap: 1.5rem; }
-  .stat-value { font-size: 1.65rem; }
   /* Phone: the title scrolls away and only the action row sticks. display: contents makes the
      row a child of the page container, so it can stay stuck for the whole file. */
   .viewer-toolbar { display: contents; }
@@ -869,7 +698,6 @@ pre.code code { font-family: inherit; }
     letter-spacing: 0.06em;
     padding: 1rem 0.75rem;
   }
-  .device-row { gap: 0.6rem; }
   .endpoint-method { display: block; margin-bottom: 0.2rem; }
   .endpoint-path { display: block; font-size: 0.8125rem; }
   .terminal { padding: 1rem; font-size: 0.6875rem; }

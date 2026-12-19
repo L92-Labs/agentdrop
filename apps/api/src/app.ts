@@ -4,6 +4,7 @@ import type { AppEnv } from "./config";
 import { resolveCorsOrigin } from "./config";
 import { errorHandler } from "./errors";
 import { logger } from "./logger";
+import { workspaceFonts } from "./lib/workspace-fonts";
 import { skillMarkdown } from "./lib/skill";
 import { pageApiDocs, pageDemo, pageError, pageLanding, wantsHtml } from "./lib/ui";
 import {
@@ -51,6 +52,11 @@ app.use(
     allowHeaders: ["Authorization", "Content-Type"],
   }),
 );
+
+app.get("/assets/workspace-fonts-v1.css", (c) => c.body(workspaceFonts, 200, {
+  "Content-Type": "text/css; charset=utf-8",
+  "Cache-Control": "private, max-age=604800",
+}));
 
 app.route("/", health);
 app.route("/", deviceRoutes);
