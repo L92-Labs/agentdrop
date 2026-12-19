@@ -141,10 +141,14 @@ with the same device bearer token.
 
 ## Instance settings
 
-Operators can enable `GET /dashboard/settings` and `POST /dashboard/settings`
-with `SETTINGS_ADMIN_EMAILS`. The page requires an administrator authenticated
-by the configured identity provider. The form requires a same-origin request.
-Requested settings must fit inside the environment policy.
+The first verified account is the administrator unless `SETTINGS_ADMIN_EMAILS`
+overrides it. See [instance settings](SELF_HOSTING.md#instance-settings).
+`GET /dashboard/settings` displays upload policy and environment limits.
+`?tab=users&page=1` lists 25 accounts per page. Same-origin form submissions
+to `POST /dashboard/settings` update policy, reset it with `reset=true`, or
+set user quotas using `account`, `storage` (MB) and `artifacts`. Blank quotas
+inherit the instance limits. Successful changes redirect with HTTP 303.
+Device status and account responses include effective owner quotas.
 
 With Google IAP enabled, all endpoints except `/healthz` require a valid IAP
 assertion in addition to any endpoint-specific device credential.

@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -29,6 +29,18 @@ describe("applyMigrations (D1 files on SQLite)", () => {
       .map((row) => row.name);
     expect(tables).toEqual(expect.arrayContaining(["accounts", "artifacts", "devices", "multipart_uploads", "rate_counters", "audit_outbox", "instance_settings"]));
     connection.close();
+  });
+
+  it("pins the earliest verified account on upgrade and never reassigns it", () => {
+    const db = openSqlite(":memory:");
+    db.exec(readFileSync(path.join(REAL_MIGRATIONS, "0001_init.sql"), "utf8"));
+    db.exec(`INSERT INTO accounts (id, access_sub, created_at) VALUES
+      ('device-only', NULL, 1), ('second', 'sub2', 3), ('first', 'sub1', 2)`);
+    db.exec(readFileSync(path.join(REAL_MIGRATIONS, "0009_account_admin.sql"), "utf8"));
+    db.exec("DELETE FROM accounts WHERE id = 'first'");
+    db.exec("INSERT INTO accounts (id, access_sub, created_at) VALUES ('late', 'sub3', 4)");
+    expect(db.prepare("SELECT account_id FROM first_admin").all()).toEqual([{ account_id: "first" }]);
+    db.close();
   });
 
   it("rolls a failing migration back and names it", () => {

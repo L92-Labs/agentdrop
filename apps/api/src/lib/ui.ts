@@ -26,6 +26,7 @@ export function brandMark(): string {
 }
 
 export interface PageOpts {
+  staticPage?: boolean;
   title: string;
   description?: string;
   body: string;
@@ -48,7 +49,7 @@ export function page(opts: PageOpts): string {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
   <meta name="description" content="${esc(opts.description ?? BRAND.description)}"/>
   <title>${esc(opts.title)} · ${esc(BRAND.name)}</title>
-  <style>${sharedStyles()}</style>
+  <style>${sharedStyles(!opts.staticPage)}</style>
 </head>
 <body>
   <div class="shell">
@@ -72,7 +73,7 @@ export function page(opts: PageOpts): string {
       BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">source</a>` : ""
     }</div></footer>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite">copied</div>
+  ${opts.staticPage ? "" : `<div class="toast" id="toast" role="status" aria-live="polite">copied</div>
   <script>
     function copyText(t) {
       navigator.clipboard.writeText(t).then(function() {
@@ -196,7 +197,7 @@ export function page(opts: PageOpts): string {
           if (btn) btn.disabled = false;
         });
     }
-  </script>
+  </script>`}
 </body>
 </html>`;
 }

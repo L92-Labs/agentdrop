@@ -6,6 +6,7 @@ import type { DeviceRecord } from "./shared";
 import { loadConfig, missingSecrets, type AppEnv, type Config } from "./config";
 import { HTTPError } from "./errors";
 import { getAccountFromAccess, getOrCreateAccount } from "./lib/access";
+import { accountConfig } from "./lib/admin";
 import { readSettings, restrictSettings } from "./lib/instance-settings";
 import { bearerToken, resolveDevice } from "./lib/device";
 import { resolveTier, type RateTier } from "./lib/rate-limit";
@@ -53,7 +54,7 @@ export const configMiddleware = (): MiddlewareHandler<AppContext> => {
       });
     }
     const base = loadConfig(c.env, c.req.url);
-    const config = c.env.SETTINGS_ADMIN_EMAILS?.trim() && c.req.path !== "/healthz"
+    const config = c.req.path !== "/healthz" && c.req.path !== "/readyz"
       ? restrictSettings(base, await readSettings(c.env.DB))
       : base;
     c.set("config", config);
@@ -93,6 +94,11 @@ export const deviceMiddleware = (): MiddlewareHandler<AppContext> => {
       ? await resolveDevice(c.env.DB, token, c.env.TOKEN_PEPPER)
       : null;
     c.set("device", device);
+    const path = c.req.path;
+    const owner = path === "/dashboard" || path === "/api/v1/account"
+      ? c.get("accessAccount")?.id
+      : path.startsWith("/api/v1/") || path === "/mcp" ? device?.account_id : null;
+    if (owner) c.set("config", await accountConfig(c.env.DB, c.get("config"), owner));
     c.set(
       "rateTier",
       device

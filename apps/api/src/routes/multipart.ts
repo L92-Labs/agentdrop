@@ -205,6 +205,8 @@ multipartRoutes.post("/api/v1/artifacts/multipart/:uploadId/complete", async (c)
     return c.json({ error: "size_mismatch" }, 400);
   }
   const config = c.get("config");
+  const gate = await assertUploadAllowed(c.env.DB, device, session.size_bytes, config.limits);
+  if (!gate.ok) return c.json(gate.body, gate.status);
   const visibility = normalizeVisibility(session.visibility, Boolean(session.account_id), config);
   if (!visibility.ok) return c.json({ error: visibility.error, hint: visibility.hint }, 403);
 
@@ -227,7 +229,7 @@ multipartRoutes.post("/api/v1/artifacts/multipart/:uploadId/complete", async (c)
     passwordHash: session.password_hash,
   });
 
-  await consumeRateLimit(c.env.DB, session.rate_key);
+  await consumeRateLimit(c.env.DB, gate.rate.key);
   await c.env.DB.prepare("DELETE FROM multipart_uploads WHERE id = ?").bind(uploadId).run();
 
   return c.json(

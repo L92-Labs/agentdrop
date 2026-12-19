@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { accountUsage, artifactUrls, formatBytes } from "../lib/device";
 import { browseArtifacts } from "../lib/dashboard";
 import { formatExpiresIn, resolvePatchExpires } from "../lib/expiry";
-import { settingsAdminEmails } from "../lib/instance-settings";
+import { isAdmin } from "../lib/admin";
 import { iso } from "../lib/ids";
 import { mintShareToken } from "../lib/upload";
 import { pageDashboard, pageError, type DashboardDevice } from "../lib/ui";
@@ -58,7 +58,7 @@ accountRoutes.get("/dashboard", async (c) => {
         browse,
         logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN ?? "", base),
         maxFileLabel: formatBytes(limits.maxFileBytes),
-        settings: Boolean(account.email && settingsAdminEmails(c.env.SETTINGS_ADMIN_EMAILS).includes(account.email.toLowerCase())),
+        settings: await isAdmin(c.env, account),
       },
     ),
   );

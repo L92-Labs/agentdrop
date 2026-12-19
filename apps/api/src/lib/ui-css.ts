@@ -1,10 +1,10 @@
 /** Shared CSS for Worker-rendered HTML pages. Colors and fonts come from src/brand.ts. */
 import { BRAND } from "../brand";
 
-export function sharedStyles(): string {
+export function sharedStyles(loadFonts = true): string {
   const c = BRAND.colors;
   return `
-${BRAND.fontsUrl ? `@import url('${BRAND.fontsUrl}');` : ""}
+${loadFonts && BRAND.fontsUrl ? `@import url('${BRAND.fontsUrl}');` : ""}
 
 :root {
   --bg: ${c.bg};
@@ -246,6 +246,24 @@ h1 {
   color: var(--danger);
 }
 .btn-block { width: 100%; }
+
+.admin-nav { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
+.admin-grid, .admin-user { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.admin-user { grid-template-columns: minmax(0, 1fr) 9rem 8rem auto; align-items: center; margin-top: 1rem; overflow-wrap: anywhere; }
+.admin fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+.admin label, .admin legend { font-size: 0.875rem; font-weight: 500; }
+.admin input[type=number], .admin select {
+  display: block; margin: 0.45rem 0; width: 100%; height: 2.75rem; padding: 0 0.7rem;
+  background: var(--bg); color: var(--text); font: 1rem var(--font);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.admin input[type=checkbox] { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.admin p, .admin small { color: var(--text-muted); font-weight: 400; }
+.admin p { font-size: 0.875rem; margin: 0.75rem 0 0; }
+@media (max-width: 760px) {
+  .admin-user { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-user > div, .admin-user button { grid-column: 1 / -1; }
+}
 
 .artifact-filters {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;

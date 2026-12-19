@@ -279,8 +279,28 @@ passwords and share tokens stay out of the export.
 
 ### Instance settings
 
-Set `SETTINGS_ADMIN_EMAILS` to verified Cloudflare Access or IAP admin email
-addresses, then open `/dashboard/settings`. Admins can narrow the environment
-policy for allowed visibility, default visibility, artifact count and retention.
-Reset uses the environment baseline. Retention changes apply to new uploads and
-future expiry edits. Existing expiry timestamps are retained.
+The first account authenticated by Cloudflare Access or Google IAP becomes
+the administrator. On upgrade, migration 0009 selects the earliest existing
+account with an identity provider subject. Restrict sign-in before opening a
+new instance. Set `SETTINGS_ADMIN_EMAILS` to a comma-separated list of verified
+admin emails to replace first-account access. Set it to `off` to disable the
+admin UI. Clearing it restores first-account access. Stored policies still apply.
+
+Open **Dashboard → Instance settings**. Choose the default visibility and
+which visibility options uploads may use. Clear all options to pause uploads.
+For example, disable public and choose private to require linked devices for
+new uploads. Existing shares and expiry timestamps stay unchanged.
+
+The form shows environment values for all ten limits. Stored settings can
+tighten those limits. Zero storage or artifact count inherits the environment
+quota. Zero new or verified device rate blocks that tier. A device-specific
+daily upload override still takes precedence over the linked rate.
+**Reset to environment** clears the instance policy.
+
+**Users** lists linked devices, active file count and storage usage by account.
+Storage and artifact quotas apply across all linked devices. Clear both fields
+to inherit the instance limits. A tighter instance limit wins. Reducing quotas
+does not delete existing files. Instance reset leaves user quotas in place.
+
+Keep identity providers, admin allowlists, enrollment credentials, secrets,
+CORS, public origin, storage and audit infrastructure in deployment configuration.

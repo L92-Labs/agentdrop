@@ -26,10 +26,16 @@ function post(body: URLSearchParams, source = origin) {
 }
 
 describe("deployment settings", () => {
-  it("requires a verified admin identity and an enabled policy", async () => {
+  it("uses the first verified identity unless an explicit allowlist overrides it", async () => {
     expect((await request()).status).toBe(401);
     expect((await request({ headers: assertion }, { admin: false })).status).toBe(403);
-    expect((await request({ headers: assertion }, { enabled: false })).status).toBe(404);
+    expect((await request({ headers: assertion }, { enabled: false })).status).toBe(200);
+  });
+
+  it("never falls back to a more public default after the environment tightens", () => {
+    const config = loadConfig({ ...env, DEFAULT_VISIBILITY: "private" });
+    const updated = restrictSettings(config, { allowed: ["public"], defaultVisibility: "public" });
+    expect(updated.visibility.defaultVisibility).toBe("private");
   });
 
   it("persists narrower settings and can reset them", async () => {
