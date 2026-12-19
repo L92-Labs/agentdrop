@@ -51,6 +51,8 @@ for a single linked device. Setting it back to NULL restores the default.
 
 ## Milestones
 
+- [x] Unified admin and gallery navigation, searchable user roles, individual quota dialogs and artifact lifetime indicators
+
 - [x] First verified administrator, account usage, per-user quotas and environment-bounded upload settings
 
 - [x] Device token init, upload, viewer, raw R2

@@ -1,5 +1,7 @@
 /** Server-rendered UI (Worker HTML pages). Branding comes from src/brand.ts. */
 
+import { workspacePage } from "./workspace";
+import { actionScript } from "./ui-actions";
 import type { Limits } from "../limits";
 import type { DashboardBrowse } from "./dashboard";
 import { artifactPagination, artifactToolbar } from "./ui-dashboard";
@@ -26,7 +28,6 @@ export function brandMark(): string {
 }
 
 export interface PageOpts {
-  staticPage?: boolean;
   title: string;
   description?: string;
   body: string;
@@ -49,7 +50,7 @@ export function page(opts: PageOpts): string {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
   <meta name="description" content="${esc(opts.description ?? BRAND.description)}"/>
   <title>${esc(opts.title)} · ${esc(BRAND.name)}</title>
-  <style>${sharedStyles(!opts.staticPage)}</style>
+  <style>${sharedStyles()}</style>
 </head>
 <body>
   <div class="shell">
@@ -73,131 +74,7 @@ export function page(opts: PageOpts): string {
       BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">source</a>` : ""
     }</div></footer>
   </div>
-  ${opts.staticPage ? "" : `<div class="toast" id="toast" role="status" aria-live="polite">copied</div>
-  <script>
-    function copyText(t) {
-      navigator.clipboard.writeText(t).then(function() {
-        var el = document.getElementById('toast');
-        if (!el) return;
-        el.textContent = 'copied';
-        el.classList.add('show');
-        setTimeout(function() { el.classList.remove('show'); }, 1400);
-      });
-    }
-    function toggleManage(btn) {
-      var panel = document.getElementById(btn.getAttribute('aria-controls'));
-      if (!panel) return;
-      var open = btn.getAttribute('aria-expanded') !== 'true';
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      panel.hidden = !open;
-    }
-    function deleteArtifact(id, btn) {
-      if (!id || !confirm('Delete this artifact permanently?')) return Promise.resolve(false);
-      if (btn) btn.disabled = true;
-      return fetch('/dashboard/artifacts/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' })
-        .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
-        .then(function(res) {
-          if (!res.ok) {
-            alert((res.j && res.j.error) || 'Delete failed');
-            if (btn) btn.disabled = false;
-            return false;
-          }
-          if (btn && btn.closest('.artifact-card')) location.reload();
-          return true;
-        })
-        .catch(function() {
-          alert('Delete failed');
-          if (btn) btn.disabled = false;
-          return false;
-        });
-    }
-    function deleteArtifactAndGo(id, btn, href) {
-      deleteArtifact(id, btn).then(function(ok) {
-        if (ok && href) location.href = href;
-      });
-    }
-    function revokeDevice(id, btn) {
-      if (!id || !confirm('Revoke this device? Its token will stop working immediately.')) return;
-      if (btn) btn.disabled = true;
-      fetch('/dashboard/devices/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' })
-        .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
-        .then(function(res) {
-          if (!res.ok) {
-            alert((res.j && res.j.error) || 'Revoke failed');
-            if (btn) btn.disabled = false;
-            return;
-          }
-          location.reload();
-        })
-        .catch(function() {
-          alert('Revoke failed');
-          if (btn) btn.disabled = false;
-        });
-    }
-    function shareAction(id, action, btn) {
-      if (!id) return;
-      var msg = action === 'rotate'
-        ? 'Rotate secret link? Old ?s= URLs will stop working.'
-        : 'Revoke secret link? Artifact becomes private (Access/device only).';
-      if (!confirm(msg)) return;
-      if (btn) btn.disabled = true;
-      fetch('/dashboard/artifacts/' + encodeURIComponent(id) + '/share/' + action, {
-        method: 'POST',
-        credentials: 'same-origin'
-      })
-        .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
-        .then(function(res) {
-          if (!res.ok) {
-            alert((res.j && res.j.error) || action + ' failed');
-            if (btn) btn.disabled = false;
-            return;
-          }
-          if (action === 'revoke') {
-            location.reload();
-            return;
-          }
-          if (res.j && res.j.url) {
-            var card = btn && btn.closest('.artifact-card');
-            if (card) {
-              var open = card.querySelector('a.btn-primary');
-              var copy = card.querySelector('[data-copy-url]');
-              if (open) open.href = res.j.url;
-              if (copy) copy.dataset.copyUrl = res.j.url;
-            }
-            copyText(res.j.url);
-          }
-          if (btn) btn.disabled = false;
-        })
-        .catch(function() {
-          alert(action + ' failed');
-          if (btn) btn.disabled = false;
-        });
-    }
-    function setExpiry(id, expires, btn) {
-      if (!id || !expires) return;
-      if (expires === 'now' && !confirm('Expire this artifact now? It will disappear from the viewer.')) return;
-      if (btn) btn.disabled = true;
-      fetch('/dashboard/artifacts/' + encodeURIComponent(id), {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ expires: expires })
-      })
-        .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
-        .then(function(res) {
-          if (!res.ok) {
-            alert((res.j && res.j.error) || 'Expiry update failed');
-            if (btn) btn.disabled = false;
-            return;
-          }
-          location.reload();
-        })
-        .catch(function() {
-          alert('Expiry update failed');
-          if (btn) btn.disabled = false;
-        });
-    }
-  </script>`}
+  ${actionScript}
 </body>
 </html>`;
 }
@@ -409,17 +286,42 @@ export interface DashboardArtifact {
   expires_at: string;
   password_protected?: boolean;
   sizeLabel?: string;
+  createdAt?: number;
+}
+
+function thumbnail(a: DashboardArtifact): string {
+  const type = mimeKind(a.mime);
+  const label = fileExtLabel(a.filename);
+  const tag = `<span class="ext">${esc(label === "file" ? mimeLabel(a.mime) : label)}</span>`;
+  if (type === "image" && !a.password_protected) {
+    return `<img src="${esc(a.raw_url)}" alt="" loading="lazy" decoding="async"/>${tag}`;
+  }
+  if (type === "html") {
+    return `<div class="t-web"><div class="window"><i></i><i></i><i></i></div>
+      <div class="bd"><div><i></i><i></i><i></i><i></i></div><div class="blk"></div></div></div>${tag}`;
+  }
+  if (type === "pdf" || type === "markdown") {
+    return `<div class="t-doc ${type}"><i class="h"></i><i></i><i class="s"></i><i></i><i class="s"></i><i></i></div>${tag}`;
+  }
+  if (type === "video" || type === "audio") {
+    const wave = Array.from({ length: 30 }, (_, i) => {
+      const height = Math.round(8 + 60 * Math.abs(Math.sin(i * 1.7) * Math.sin(i / 9)));
+      return `<rect x="${13 + i * 6}" y="${50 - height / 2}" width="3" height="${height}" rx="1"/>`;
+    }).join("");
+    return `<svg class="av" viewBox="0 0 200 100">${type === "audio" ? wave :
+      '<circle cx="100" cy="50" r="27" fill="none" stroke="currentColor" stroke-width="2"/><path d="M93 36v28l22-14Z"/>'}</svg>${tag}`;
+  }
+  return `<div class="pattern"></div>${tag}`;
 }
 
 function artifactCard(a: DashboardArtifact): string {
-  const isImg = a.mime.startsWith("image/");
-  const thumb = isImg
-    ? `<img src="${esc(a.raw_url)}" alt="" loading="lazy"/>`
-    : `<span class="artifact-thumb-label">${esc(mimeLabel(a.mime))}</span>`;
   const expMs = Date.parse(a.expires_at);
   const expLabel = Number.isFinite(expMs)
     ? `expires ${formatExpiresIn(expMs)}`
     : `exp ${a.expires_at.slice(0, 10)}`;
+  const remaining = expMs - Date.now();
+  const lifetime = expMs - (a.createdAt ?? Date.now());
+  const fraction = Number.isFinite(remaining) && lifetime > 0 ? Math.max(0, Math.min(1, remaining / lifetime)) : 0;
   const lock = a.password_protected
     ? `<span class="badge badge-private">password</span>`
     : "";
@@ -435,15 +337,20 @@ function artifactCard(a: DashboardArtifact): string {
       </div>`
       : "";
   return `<article class="artifact-card">
-    <div class="artifact-thumb">${thumb}</div>
-    <div class="artifact-name" title="${esc(a.filename)}">${esc(a.title || a.filename)}</div>
-    <div class="artifact-meta">
-      ${visibilityBadge(a.visibility)}
-      ${lock}
-      <span class="badge">${esc(mimeLabel(a.mime))}</span>
-      ${a.sizeLabel ? `<span class="artifact-size">${esc(a.sizeLabel)}</span>` : ""}
+    <div class="artifact-thumb" aria-hidden="true">${thumbnail(a)}</div>
+    <div class="card-body">
+      <div class="artifact-name" title="${esc(a.title || a.filename)}">${esc(a.title || a.filename)}</div>
+      <div class="card-file" title="${esc(a.filename)}">${esc(a.title ? a.filename : a.mime)}</div>
+      <div class="artifact-meta">
+        ${visibilityBadge(a.visibility)}
+        ${lock}
+        ${a.sizeLabel ? `<span class="artifact-size">${esc(a.sizeLabel)}</span>` : ""}
+      </div>
+      <div class="artifact-expiry${remaining < 86400000 ? " soon" : ""}" title="${esc(a.expires_at)}">
+        <span>${esc(expLabel)}</span>
+        <progress aria-label="Lifetime remaining" max="1" value="${fraction}"></progress>
+      </div>
     </div>
-    <div class="artifact-expiry">${esc(expLabel)}</div>
     <div class="artifact-actions" role="group" aria-label="Actions for ${esc(a.title || a.filename)}">
       <a class="btn btn-primary" href="${esc(a.url)}">open</a>
       <button class="btn btn-ghost" type="button" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">copy</button>
@@ -485,7 +392,7 @@ export function pageDashboard(
             </div>`;
           })
           .join("")
-      : `<div class="empty"><p>No linked devices yet. Run <code>agentdrop link</code> on a machine.</p></div>`;
+      : `<div class="empty"><p>No linked devices yet.</p></div>`;
 
   const browse = opts?.browse;
   const total = browse?.total ?? artifacts.length;
@@ -498,31 +405,27 @@ export function pageDashboard(
   const storageHtml = storage
     ? `<div><div class="stat-value">${esc(storage.usedLabel)}</div><div class="stat-label">of ${esc(storage.maxLabel)}</div></div>`
     : "";
-  const fileCap = opts?.maxFileLabel
-    ? `<span class="badge">max ${esc(opts.maxFileLabel)}/file</span>`
-    : "";
-
-  return page({
-    title: "dashboard",
-    activeNav: "dashboard",
-    description: "Artifacts and linked devices",
+  return workspacePage({
+    title: "Artifacts",
+    email,
+    admin: !!opts?.settings,
     logoutUrl: opts?.logoutUrl,
+    description: "Find files, manage links and change expiry dates.",
+    script: actionScript,
     body: `
-      <div class="page-head">
-        <h1>Dashboard</h1>
-        <p class="page-meta"><span class="page-meta-email">${esc(email)}</span> ${fileCap} ${opts?.settings ? '<a href="/dashboard/settings">Instance settings</a>' : ""}</p>
-      </div>
       <div class="stat-row">
-        <div><div class="stat-value">${total}</div><div class="stat-label">artifacts</div></div>
-        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">devices ↓</a></div></div>
+        <div><div class="stat-value">${total}</div><div class="stat-label">Active artifacts</div></div>
+        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">Linked devices ↓</a></div></div>
         ${storageHtml}
       </div>
-      <h2 class="section-title">artifacts</h2>
       ${browse && (total || browse.q || browse.visibility !== "all") ? artifactToolbar(browse) : ""}
       ${artifactHtml}
       ${browse ? artifactPagination(browse) : ""}
-      <h2 id="devices" class="section-title">devices</h2>
-      ${deviceHtml}
+      <section id="devices" class="frame"><div class="card">
+        <h2>Linked devices</h2>
+        <p>Run <code>agentdrop link</code> on a machine to connect it.${opts?.maxFileLabel ? " Maximum file size " + esc(opts.maxFileLabel) + "." : ""}</p>
+        ${deviceHtml}
+      </div></section>
     `,
   });
 }

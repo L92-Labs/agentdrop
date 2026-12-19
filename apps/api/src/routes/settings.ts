@@ -3,14 +3,17 @@ import type { AppContext } from "../middleware";
 import { loadConfig } from "../config";
 import { isAdmin, userUsage } from "../lib/admin";
 import { fields, MB, restrictSettings, saveSettings, type Settings } from "../lib/instance-settings";
-import { adminPage, settingsForm, settingsPath as path, usersPanel } from "../lib/ui-admin";
+import { adminControls, saveButton, settingsForm, usersPanel } from "../lib/ui-admin";
+import { settingsPath as path, workspacePage } from "../lib/workspace";
+import { totalStorageUsed } from "../lib/device";
+import { esc } from "../lib/ui-esc";
 import { VISIBILITIES, type Visibility } from "../shared";
 
 export const settingsRoutes = new Hono<AppContext>();
 
 settingsRoutes.use(path, async (c, next) => {
   c.header("Cache-Control", "no-store");
-  c.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+
   if (!await isAdmin(c.env, c.get("accessAccount"))) return c.text("Forbidden", 403);
   return next();
 });
@@ -24,11 +27,26 @@ settingsRoutes.get(path, async (c) => {
   const config = c.get("config");
   const users = c.req.query("tab") === "users";
   const n = pageNumber(c.req.query("page"));
+  const account = c.get("accessAccount")!;
+  const nonce = crypto.randomUUID();
+  c.header("Content-Security-Policy", `default-src 'none'; style-src 'self' 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`);
+  const q = (c.req.query("q") ?? "").trim().slice(0, 200);
+  const requested = c.req.query("role");
+  const role = requested === "admin" || requested === "member" ? requested : "all";
   const body = users
-    ? usersPanel(await userUsage(c.env.DB, (n - 1) * 25), config, c.env.SETTINGS_ADMIN_EMAILS, n)
-    : settingsForm(config, loadConfig(c.env, c.req.url));
+    ? usersPanel(await userUsage(c.env.DB, (n - 1) * 25, q, role, c.env.SETTINGS_ADMIN_EMAILS), config, n, q, role)
+    : settingsForm(config, loadConfig(c.env, c.req.url), await totalStorageUsed(c.env.DB));
   const notice = c.req.query("saved") ? (users ? "Quota saved." : "Settings saved.") : "";
-  return c.html(adminPage(body, users, notice));
+  return c.html(workspacePage({
+    title: users ? "Users" : "Settings",
+    email: account.email ?? account.id,
+    admin: true,
+    description: users ? "Review storage use and set individual quotas." :
+      `Manage uploads and sharing for <strong>${esc(new URL(config.publicBaseUrl).host)}</strong>`,
+    action: users ? "" : saveButton,
+    body: (notice ? `<p class="notice" role="status">${notice}</p>` : "") + body,
+    script: adminControls(nonce),
+  }));
 });
 
 function quota(raw: unknown, scale: number, ceiling: number) {
@@ -51,7 +69,12 @@ settingsRoutes.post(path, async (c) => {
     const updated = await c.env.DB.prepare("UPDATE accounts SET quota_bytes = ?, quota_artifacts = ? WHERE id = ? RETURNING id")
       .bind(bytes, count, account).first();
     if (!updated) return c.text("Unknown account", 404);
-    return c.redirect(`${path}?tab=users&page=${pageNumber(c.req.query("page"))}&saved=1`, 303);
+    const params = new URLSearchParams({ tab: "users", page: String(pageNumber(c.req.query("page"))), saved: "1" });
+    for (const key of ["role", "q"]) {
+      const value = c.req.query(key);
+      if (value) params.set(key, value.slice(0, 200));
+    }
+    return c.redirect(path + "?" + params, 303);
   }
   if (form.get("reset") === "true") {
     await saveSettings(c.env.DB, {});

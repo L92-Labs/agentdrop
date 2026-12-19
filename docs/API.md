@@ -115,7 +115,7 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 The dashboard lists active artifacts for the signed-in account, 24 per page.
 Use `q` for a literal substring of the title or filename (up to 200 characters,
 ASCII case-insensitive), `visibility` for `all`, `public`, `private` or `secret`,
-and `sort` for `newest` (default), `expiry` (soonest) or `size` (largest).
+and `sort` for `newest` (default), `oldest`, `name` (title or filename), `expiry` (soonest) or `size` (largest).
 Pages start at 1. For example, `/dashboard?q=report&visibility=private&sort=size&page=2`.
 Search terms appear in the URL and browser history.
 
@@ -144,7 +144,10 @@ with the same device bearer token.
 The first verified account is the administrator unless `SETTINGS_ADMIN_EMAILS`
 overrides it. See [instance settings](SELF_HOSTING.md#instance-settings).
 `GET /dashboard/settings` displays upload policy and environment limits.
-`?tab=users&page=1` lists 25 accounts per page. Same-origin form submissions
+`?tab=users&page=1` lists 25 accounts per page. Use `q` to search by email or account ID when
+the email is absent. Filter with `role=admin`, `role=member` or `role=all`.
+The settings page shows active storage for the whole instance. The artifact
+gallery shows only the signed-in account. Same-origin form submissions
 to `POST /dashboard/settings` update policy, reset it with `reset=true`, or
 set user quotas using `account`, `storage` (MB) and `artifacts`. Blank quotas
 inherit the instance limits. Successful changes redirect with HTTP 303.

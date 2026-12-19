@@ -31,6 +31,7 @@ accountRoutes.get("/dashboard", async (c) => {
   const account = c.get("accessAccount");
   if (!account) return c.text("Sign in through the configured identity provider", 401);
 
+  c.header("Cache-Control", "private, no-store");
   const devices = await c.env.DB.prepare(
     "SELECT id, label FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
   )

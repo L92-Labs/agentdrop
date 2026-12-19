@@ -1,84 +1,151 @@
 import type { Config } from "../config";
-import { VISIBILITIES } from "../shared";
 import type { UserUsage } from "./admin";
 import { formatBytes } from "./device";
-import { fields, MB, settingsAdminEmails } from "./instance-settings";
-import { esc, page } from "./ui";
+import { fields, MB, quotaCap } from "./instance-settings";
+import { esc } from "./ui-esc";
+import { initials, settingsPath } from "./workspace";
+import { icon, parachute } from "./workspace-art";
 
-export const settingsPath = "/dashboard/settings";
+export const saveButton = `<button class="save" form="policy" type="submit">${icon("check")}Save settings</button>`;
 
-export function adminPage(body: string, users: boolean, notice: string) {
-  return page({
-    title: "Administration",
-    staticPage: true,
-    activeNav: "dashboard",
-    body: `<div class="page-head"><h1>Administration</h1></div>
-      <nav class="admin-nav" aria-label="Administration">
-        <a class="btn ${users ? "btn-ghost" : "btn-primary"}" href="${settingsPath}" ${users ? "" : 'aria-current="page"'}>Settings</a>
-        <a class="btn ${users ? "btn-primary" : "btn-ghost"}" href="${settingsPath}?tab=users" ${users ? 'aria-current="page"' : ""}>Users</a>
-      </nav>
-      ${notice ? `<p class="card" role="status">${esc(notice)}</p>` : ""}
-      ${body}`,
+function visibilityTable(config: Config, base: Config) {
+  const modes = [
+    ["private", "Private", "Only the owner", "lock"],
+    ["secret", "Secret link", "Anyone with the secret link", "link"],
+    ["public", "Public", "Anyone with the URL", "globe"],
+  ] as const;
+  const { allowed, defaultVisibility } = base.visibility;
+  const rows = modes.map(([v, name, caption, symbol]) => {
+    const permitted = allowed.includes(v);
+    const canDefault = permitted && allowed.indexOf(v) <= allowed.indexOf(defaultVisibility);
+    const on = config.visibility.allowed.includes(v);
+    return `<tr>
+      <td><div class="mode"><i>${icon(symbol)}</i><div><strong>${name}</strong><small>${caption}</small></div></div></td>
+      <td><label class="toggle"><input type="checkbox" name="allowed" value="${v}" aria-label="Allow ${name}"${on ? " checked" : ""}${permitted ? "" : " disabled"}></label></td>
+      <td><label class="radio"><input type="radio" name="defaultVisibility" value="${v}" aria-label="Default to ${name}"${config.visibility.defaultVisibility === v ? " checked" : ""}${canDefault ? "" : " disabled data-locked"}></label></td>
+    </tr>`;
   });
+  return `<div class="frame" id="visibility"><div class="card">
+    <h2>Artifact visibility</h2><p>Choose how people can share files and which option new uploads use.</p>
+    <table id="vis" aria-label="Visibility rules">
+    <thead><tr><th scope="col">Access</th><th scope="col">Allowed</th><th scope="col">Default</th></tr></thead>
+    <tbody>${rows.join("")}</tbody></table>
+    <p role="status" id="policyNote"></p>
+  </div></div>`;
 }
 
-export function settingsForm(config: Config, base: Config) {
-  const allowed = base.visibility.allowed;
-  const choices = VISIBILITIES.map(v =>
-    `<label><input type="checkbox" name="allowed" value="${v}"${config.visibility.allowed.includes(v) ? " checked" : ""}${allowed.includes(v) ? "" : " disabled"}> ${v}</label>`).join("");
-  const defaults = VISIBILITIES.map(v =>
-    `<option value="${v}"${config.visibility.defaultVisibility === v ? " selected" : ""}${allowed.includes(v) && allowed.indexOf(v) <= allowed.indexOf(base.visibility.defaultVisibility) ? "" : " disabled"}>${v}</option>`).join("");
+function storagePanel(used: number, max: number) {
+  const pct = max ? Math.round(used / max * 100) : 0;
+  return `<aside aria-label="Instance capacity"><div class="frame"><div class="snapshot">
+    ${parachute}
+    <div class="storage"><h2>Instance storage</h2>
+      <div class="figure"><strong class="amount">${formatBytes(used)}</strong><span>${max ? "of " + formatBytes(max) : "Unlimited"}</span></div>
+      ${max ? `<progress id="meter" aria-label="Storage used" max="100" value="${Math.min(100, pct)}"></progress>
+        <div class="row"><span>${pct}% used</span><span>${formatBytes(Math.abs(max - used))} ${used > max ? "over quota" : "free"}</span></div>` : ""}
+      <a class="storedLink" href="/dashboard">View artifacts<i>${icon("arrow")}</i></a>
+    </div>
+  </div></div></aside>`;
+}
+
+export function settingsForm(config: Config, base: Config, used: number) {
   const inputs = fields.map(([key, label, scale, kind]) => {
     const max = base.limits[key] / scale;
     const unlimited = kind === "quota" && !max;
-    const decimal = scale === MB || key.toLowerCase().includes("retention");
-    return `<label>${label}
-      <input name="${key}" type="number" required min="${kind === "positive" && !decimal ? 1 : 0}" step="${decimal ? "any" : 1}"
-        ${unlimited ? "" : `max="${max}"`} value="${config.limits[key] / scale}">
+    const days = key.toLowerCase().includes("retention");
+    const unit = scale === MB ? "MB" : days ? "days" : key === "maxArtifacts" ? "files" : "uploads";
+    const min = kind !== "positive" ? 0 : scale === MB ? 1 / MB : days ? 0.000001 : 1;
+    return `<label>${label.replace(/ \((MB|days)\)$/, "")}
+      <span class="input"><input name="${key}" type="number" required min="${min}" step="${days || scale === MB ? "any" : 1}"
+        ${unlimited ? "" : `max="${max}"`} value="${config.limits[key] / scale}"><em>${unit}</em></span>
       <small>Environment · ${unlimited ? "Unlimited" : max}</small></label>`;
   });
-  return `<form method="post" action="${settingsPath}" class="admin">
-    <h2 class="section-title">Artifact settings</h2>
-    <section class="card">
-      <div class="admin-grid">
-        <fieldset><legend>Allowed visibility</legend><div class="admin-nav">${choices}</div></fieldset>
-        <label>Default visibility<select name="defaultVisibility">${defaults}</select></label>
-      </div>
-      <p>Choose an allowed default. Clear all options to pause uploads. Existing shares stay unchanged.</p>
-    </section>
-    <h2 class="section-title">Storage and files</h2>
-    <section class="card"><div class="admin-grid">${inputs.slice(0, 4).join("")}</div>
-      <p>Zero restores the environment quota for storage and artifact counts.</p></section>
-    <h2 class="section-title">Retention</h2>
-    <section class="card"><div class="admin-grid">${inputs.slice(4, 7).join("")}</div>
-      <p>Default lifetimes must fit within the maximum. Existing files keep their expiry dates.</p></section>
-    <h2 class="section-title">Upload limits</h2>
-    <section class="card"><div class="admin-grid">${inputs.slice(7).join("")}</div>
-      <p>Zero blocks new or verified devices. Linked device overrides take precedence.</p></section>
-    <div class="admin-nav"><button class="btn btn-primary">Save settings</button>
-      <button class="btn btn-ghost" name="reset" value="true" formnovalidate>Reset to environment</button></div>
-  </form>`;
+  function group(title: string, description: string, controls: string[]) {
+    return `<section class="frame"><div class="card"><h2>${title}</h2><p>${description}</p>
+      <div class="fields${controls.length === 3 ? " thirds" : ""}">${controls.join("")}</div></div></section>`;
+  }
+  return `<section id="settings" aria-label="Artifact settings"><div class="layout">
+    <form id="policy" method="post" action="${settingsPath}">
+    ${visibilityTable(config, base)}
+    ${group("Storage and files", "Set size and count limits for active artifacts. Zero restores the storage or count limit from the environment.", inputs.slice(0,4))}
+    ${group("Retention", "Set how long new uploads stay available. Existing expiry dates stay unchanged.", inputs.slice(4,7))}
+    ${group("Upload limits", "Zero blocks new or verified devices. Linked device overrides take precedence.", inputs.slice(7))}
+    <div class="row bottom"><button name="reset" value="true" formnovalidate>${icon("reset")}Reset to environment</button>${saveButton}</div>
+    </form>${storagePanel(used, config.limits.maxTotalStorageBytes)}
+  </div></section>`;
 }
 
-export function usersPanel(rows: UserUsage[], config: Config, admins: string | undefined, n: number) {
-  const list = settingsAdminEmails(admins);
+export function usersPanel(rows: UserUsage[], config: Config, n: number, q: string, role: string) {
   const { maxArtifacts, maxStorageBytes } = config.limits;
-  const users = rows.slice(0, 25).map(u => {
-    const admin = admins?.trim() ? list.includes(u.email?.toLowerCase() ?? "") : u.first_admin;
-    return `<form class="card admin admin-user" method="post">
-      <input type="hidden" name="account" value="${esc(u.id)}">
-      <div><strong>${esc(u.email || u.id)}</strong> ${admin ? '<span class="badge">Admin</span>' : ""}
-        <p>${u.devices} linked devices · ${u.artifacts} artifacts · ${formatBytes(u.bytes)} used</p></div>
-      <label>Storage (MB)<input type="number" name="storage" min="0" step="any" placeholder="${maxStorageBytes / MB || "Unlimited"}" value="${u.quota_bytes ? u.quota_bytes / MB : ""}"></label>
-      <label>Artifacts<input type="number" name="artifacts" min="1" placeholder="${maxArtifacts || "Unlimited"}" value="${u.quota_artifacts ?? ""}"></label>
-      <button class="btn btn-ghost">Save quota</button>
-    </form>`;
+  const count = rows[0]?.matches ?? 0;
+  const users = rows.map((u, i) => {
+    const email = esc(u.email || u.id);
+    const storage = quotaCap(u.quota_bytes, maxStorageBytes);
+    const files = quotaCap(u.quota_artifacts, maxArtifacts);
+    const over = (storage && u.bytes > storage) || (files && u.artifacts > files);
+    return `<div class="person">
+      <div class="user"><div class="avatar" aria-hidden="true">${initials(u.email || u.id)}</div>
+        <div><strong>${email}</strong><small>${u.devices} linked device${u.devices === 1 ? "" : "s"}</small></div></div>
+      <div>${formatBytes(u.bytes)} / ${storage ? formatBytes(storage) : "Unlimited"}
+        <small>${u.artifacts}${files ? " of " + files : ""} artifacts${over ? " · Over quota" : ""}</small></div>
+      <div class="optional">${u.admin ? "Admin" : "Member"}</div>
+      <button class="outline" aria-label="Edit quota for ${email}" data-edit="quota-${i}">Edit quota</button>
+      <dialog id="quota-${i}" aria-labelledby="label-${i}"><form method="post">
+        <input type="hidden" name="account" value="${esc(u.id)}">
+        <h2 id="label-${i}">Edit quota</h2><p>${email}</p>
+        <div class="fields"><label>Storage (MB)<span class="input"><input type="number" name="storage" min="${1/MB}" step="any" ${maxStorageBytes ? `max="${maxStorageBytes/MB}"` : ""} placeholder="${maxStorageBytes/MB || "Unlimited"}" value="${u.quota_bytes ? u.quota_bytes / MB : ""}"></span></label>
+        <label>Artifacts<span class="input"><input type="number" name="artifacts" min="1" ${maxArtifacts ? `max="${maxArtifacts}"` : ""} placeholder="${maxArtifacts || "Unlimited"}" value="${u.quota_artifacts ?? ""}"></span></label></div>
+        <p>Leave blank to inherit instance limits. Lower quotas keep existing files.</p>
+        <div class="actions"><button type="button" data-cancel>Cancel</button><button class="save">Save quota</button></div>
+      </form></dialog>
+    </div>`;
   });
-  return `<h2 class="section-title">Users</h2>
-    <p>Blank quotas inherit instance limits. Lowering a quota blocks excess uploads and keeps existing files.</p>
-    ${users.join("") || "<p>No users on this page.</p>"}
-    <nav class="admin-nav" aria-label="User pages">
-      ${n > 1 ? `<a href="?tab=users&amp;page=${n - 1}">Previous</a>` : ""}
-      ${rows.length > 25 ? `<a href="?tab=users&amp;page=${n + 1}">Next</a>` : ""}
-    </nav>`;
+  function link(page: number, label: string) {
+    return `<a class="btn outline" href="?${esc(new URLSearchParams({ tab:"users", q, role, page:String(page) }).toString())}">${label}</a>`;
+  }
+  return `<form class="tool" role="search"><input type="hidden" name="tab" value="users">
+    <label class="input">${icon("search")}<input type="search" aria-label="Search users" name="q" maxlength="200" value="${esc(q)}" placeholder="Search email or account"></label>
+    <select name="role" aria-label="Role"><option value="all">All roles</option>
+    <option value="admin"${role === "admin" ? " selected" : ""}>Admin</option>
+    <option value="member"${role === "member" ? " selected" : ""}>Member</option></select>
+    <button class="outline">Apply</button>${q || role !== "all" ? '<a href="?tab=users">Clear</a>' : ""}
+    <span class="count">${count} user${count === 1 ? "" : "s"}</span></form>
+    <div class="frame"><div class="card">${users.join("") || '<p class="empty">No matching users.</p>'}</div></div>
+    <div class="pages">${n > 1 ? link(n-1,"Previous") : ""}${count > n*25 ? link(n+1,"Next") : ""}</div>`;
+}
+
+// No account or form values are interpolated into this script.
+export function adminControls(nonce: string) {
+  return `<script nonce="${nonce}">
+  document.querySelectorAll('[data-edit]').forEach(button => {
+    const dialog = document.getElementById(button.dataset.edit);
+    button.onclick = () => dialog.showModal();
+    dialog.querySelector('[data-cancel]').onclick = () => dialog.close();
+    dialog.onclose = () => dialog.querySelector('form').reset();
+  });
+  const policy = document.getElementById('policy');
+  if (policy) {
+    const radios = Array.from(policy.querySelectorAll('[name=defaultVisibility]'));
+    const note = document.getElementById('policyNote');
+    const allowed = Array.from(policy.querySelectorAll('[name=allowed]'));
+    function sync() {
+      radios.forEach((r,i) => r.disabled = !allowed[i].checked || r.hasAttribute('data-locked'));
+      const fallback = radios.find(r => !r.disabled);
+      if (fallback && !radios.some(r => r.checked && !r.disabled)) fallback.checked = true;
+      const paused = !allowed.some(c => c.checked);
+      note.textContent = paused ? 'All uploads will pause. Existing shares stay active.' :
+        !fallback ? 'Allow a default visibility permitted by the environment.' : '';
+      policy.querySelectorAll('.save').forEach(b => b.disabled = !fallback && !paused);
+      document.querySelector('.intro .save').disabled = !fallback && !paused;
+      const limit = policy.elements.maxRetentionDays.valueAsNumber;
+      for (const field of [policy.elements.retentionDays, policy.elements.retentionDaysLinked]) {
+        field.setCustomValidity(field.valueAsNumber > limit ? 'Use a lifetime within the maximum retention period.' : '');
+      }
+    }
+    policy.addEventListener('input',sync);
+    policy.addEventListener('submit',e => {
+      if(e.submitter?.name === 'reset' && !confirm('Reset all instance settings to environment defaults? User quotas will stay unchanged.')) e.preventDefault();
+    });
+    sync();
+  }
+  </script>`;
 }

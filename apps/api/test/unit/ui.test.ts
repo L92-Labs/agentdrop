@@ -227,6 +227,21 @@ describe("ui", () => {
     expect(html).toContain('data-share-action="revoke"');
   });
 
+  it("uses local previews and does not request password-protected images", () => {
+    const html = pageDashboard("member@example.test", [], [
+      artifact({ password_protected: true }),
+      ...["text/html", "application/pdf", "text/markdown", "audio/mpeg", "video/mp4"].map(
+        (mime, i) => artifact({ id: "art_" + i, mime }),
+      ),
+    ]);
+    expect(html).not.toContain('<img src=');
+    expect(html).not.toContain('href="/dashboard/settings"');
+    expect(html).toContain('class="t-web"');
+    expect(html).toContain('class="t-doc pdf"');
+    expect(html).toContain('class="t-doc markdown"');
+    expect(html.match(/class="av"/g)).toHaveLength(2);
+  });
+
   it("each artifact card has exactly one primary link: open", () => {
     const html = pageDashboard("u@test.com", [], [artifact(), artifact({ id: "art_2", visibility: "secret" })]);
     const cards = html.split('<article class="artifact-card">').slice(1);

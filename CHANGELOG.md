@@ -5,6 +5,8 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 ## Unreleased
 
 ### Added
+- Settings now shows instance storage alongside visibility and limits. Search Users by email, filter by role and edit quotas in place.
+- Artifact cards show file previews and remaining lifetime. Sort by name or oldest upload in addition to the existing orders.
 - The first verified account can administer uploads and per-account quotas. A configured admin email list takes precedence. Migration 0009 selects the oldest verified account on upgrade.
 - The dashboard now searches all active artifacts, including files beyond the previous 200-file limit. Filter by visibility, sort by date, expiry or size, and bookmark a results page. Cards show file sizes.
 - The home page links to a sample share demo at `/demo`. Preview a built-in file with a chosen expiry, then simulate the expired view.

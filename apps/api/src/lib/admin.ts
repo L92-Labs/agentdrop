@@ -32,18 +32,29 @@ export interface UserUsage extends Account, Quotas {
   devices: number;
   artifacts: number;
   bytes: number;
-  first_admin: number;
+  admin: number;
+  matches: number;
 }
 
-export async function userUsage(db: SqlDatabase, offset: number) {
+export async function userUsage(db: SqlDatabase, offset: number, q: string, role: string, admins?: string) {
+  // Filter before pagination. Role follows the same allowlist precedence as isAdmin.
+  const matchesAdmin = admins?.trim()
+    ? "lower(email) IN (SELECT value FROM json_each(?))"
+    : "id IN (SELECT account_id FROM first_admin)";
+  const args = admins?.trim() ? [JSON.stringify(settingsAdminEmails(admins))] : [];
   const users = await db.prepare(
-    `SELECT u.id, u.email, u.quota_bytes, u.quota_artifacts,
-       EXISTS (SELECT 1 FROM first_admin WHERE account_id = u.id) AS first_admin,
+    `WITH directory AS (
+       SELECT id, email, created_at, quota_bytes, quota_artifacts,
+              COALESCE(${matchesAdmin}, 0) AS admin
+       FROM accounts WHERE instr(lower(COALESCE(email, id)), lower(?)) > 0
+     )
+     SELECT u.id, u.email, u.quota_bytes, u.quota_artifacts, u.admin, u.matches,
        (SELECT COUNT(*) FROM devices WHERE account_id = u.id AND revoked_at IS NULL) AS devices,
        COUNT(a.id) AS artifacts, COALESCE(SUM(a.size_bytes), 0) AS bytes
-     FROM (SELECT * FROM accounts ORDER BY created_at, id LIMIT 26 OFFSET ?) u
+     FROM (SELECT *, COUNT(*) OVER() AS matches FROM directory
+           WHERE ? = 'all' OR admin = ? ORDER BY created_at, id LIMIT 25 OFFSET ?) u
      LEFT JOIN artifacts a ON a.account_id = u.id AND a.expires_at > ?
      GROUP BY u.id ORDER BY u.created_at, u.id`,
-  ).bind(offset, Date.now()).all<UserUsage>();
+  ).bind(...args, q, role, role === "admin" ? 1 : 0, offset, Date.now()).all<UserUsage>();
   return users.results ?? [];
 }

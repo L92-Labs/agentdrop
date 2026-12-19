@@ -1,4 +1,5 @@
 import { PAGE_SIZE, sortOptions, visibilityOptions, type DashboardBrowse } from "./dashboard";
+import { icon } from "./workspace-art";
 import { esc } from "./ui-esc";
 
 function options(labels: Record<string, string>, selected: string): string {
@@ -11,10 +12,10 @@ export function artifactToolbar({ q, visibility, sort, page, matches }: Dashboar
   const offset = (page - 1) * PAGE_SIZE;
   const summary = matches ? `${offset + 1}–${Math.min(offset + PAGE_SIZE, matches)} of ${matches}` : "0 results";
   const changed = q || visibility !== "all" || sort !== "newest";
-  return `<form role="search" aria-label="Artifacts" class="artifact-filters" action="/dashboard" method="get">
-    <label>Search<input type="search" name="q" value="${esc(q)}" maxlength="200" placeholder="Title or filename"></label>
-    <label>Visibility<select name="visibility">${options(visibilityOptions, visibility)}</select></label>
-    <label>Sort by<select name="sort">${options(sortOptions, sort)}</select></label>
+  return `<form role="search" aria-label="Artifacts" class="artifact-filters tool" action="/dashboard" method="get">
+    <label class="input">${icon("search")}<input type="search" aria-label="Search artifacts" name="q" value="${esc(q)}" maxlength="200" placeholder="Title or filename"></label>
+    <select aria-label="Visibility" name="visibility">${options(visibilityOptions, visibility)}</select>
+    <select aria-label="Sort by" name="sort">${options(sortOptions, sort)}</select>
     <button class="btn btn-primary" type="submit">Apply</button>
   </form>
   <div class="artifact-summary"><span>${summary}</span>${changed ? '<a href="/dashboard">Reset filters</a>' : ""}</div>`;
@@ -27,7 +28,7 @@ export function artifactPagination({ q, visibility, sort, page, matches }: Dashb
     const params = new URLSearchParams({ q, visibility, sort, page: String(n) });
     return `<a class="btn btn-ghost" rel="${rel}" href="/dashboard?${esc(params.toString())}">${label}</a>`;
   }
-  return `<nav class="artifact-pages" aria-label="Artifact pages">
+  return `<nav class="pages" aria-label="Artifact pages">
     ${page > 1 ? link(page - 1, "prev", "Previous") : ""}
     <span>Page ${page} of ${pages}</span>
     ${page < pages ? link(page + 1, "next", "Next") : ""}
