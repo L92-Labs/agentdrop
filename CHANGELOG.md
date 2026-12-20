@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+- Home shows the current file size and retention limits in one compact summary. Open the info button for tag expiry rules. Public pages and the workspace share API, skill and repository links.
+
 - Copy the agent setup prompt directly from Home or expand it to read the instructions.
 - View and revoke linked devices on a separate page. Open it from Workspace or the device count in Artifacts.
 

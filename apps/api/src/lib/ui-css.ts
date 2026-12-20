@@ -55,9 +55,21 @@ code{font-size:.93em}
 .path .terminal{margin-top:14px;padding:14px 16px;border-radius:10px}
 .path .terminal-label{font-size:11px}
 .path .code{margin-top:8px;font-size:13px;line-height:1.7}
-.limit-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:14px}
-.limit-list{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;list-style:none}
-.limit-list li{padding:4px 11px;background:var(--soft);color:var(--link);border-radius:999px;font-weight:700}
+.limit-row,.limit-list,.limit-list li{display:flex;align-items:center}
+.limit-row{margin-top:16px;gap:4px;color:var(--quiet);font-size:14px}
+.limit-list{list-style:none;padding:0;margin:0;flex-wrap:wrap}
+.limit-list li:first-child{color:var(--ink);font-weight:800}
+.limit-info{padding:0;width:34px;min-height:34px;flex:none;anchor-name:--expiry}
+.limit-info span{border:1.5px solid currentColor;border-radius:50%;font:700 13px/16px var(--display);width:19px;height:19px}
+#expiry-note{width:min(320px,90vw);padding:14px 16px;background:var(--ink);color:var(--cream);border:0;border-radius:12px;font-size:14px;box-shadow:0 8px 24px #10204426}
+@supports (position-area:top){
+  #expiry-note{position-anchor:--expiry;inset:auto;position-area:top;position-try-fallbacks:flip-block;margin:6px 0;justify-self:anchor-center}
+}
+@media(max-width:900px){
+  .limit-list{display:grid;grid-template-columns:repeat(2,auto);gap:4px 16px}
+  .limit-list li+li:before{display:none}
+  .limit-row{justify-content:space-between;font-size:13px}
+}
 .prompt-text:focus-visible,.terminal:focus-visible{outline:3px solid var(--sky);outline-offset:-4px}
 .spec-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;list-style:none}
 .spec-list,.endpoint{background:var(--cream);border:1px solid var(--stroke);border-radius:14px}

@@ -15,7 +15,7 @@
 export const BRAND = {
   name: "acme drop",
   description: "File sharing for ACME's agents",
-  footer: "ACME internal · contact it@acme.example",
+  footer: "ACME internal · contact it@acme.example", // Leave empty to show the product name.
   heroTitle: "Your agents' files, one link away.",
   heroLead: "Upload from any machine with one token. Share links with your team.",
   fontsUrl: "",                       // "" skips the bundled stylesheet

@@ -4,7 +4,7 @@ Base URL: your instance, for example `https://drop.example.com`. Each instance
 also renders a short version of this page at `/api`. The agent-facing skill at
 `/skill.md` includes the limits that instance is running with.
 
-Home, Artifacts and API link to `/`, `/dashboard` and `/api`. The Workspace menu includes linked devices, available sign-out controls and administrator links.
+Home, Artifacts and API link to `/`, `/dashboard` and `/api`. The Workspace menu includes linked devices, available sign-out controls and administrator links. The footer links to the API reference, the agent skill and the configured source repository. Home shows effective upload limits and explains how tag rules affect expiry.
 
 All interface pages support English, French and Traditional Chinese. The header selector preserves the current URL parameters. An explicit `lang=en`, `lang=fr` or `lang=zh-TW` on an HTML GET sets the `agentdrop_lang` preference cookie for one year. Without a preference, the browser’s supported languages are considered in priority order, with English as fallback. File contents, tags, commands and API field names remain unchanged.
 

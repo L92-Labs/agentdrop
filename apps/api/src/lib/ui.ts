@@ -5,7 +5,7 @@ import { copy, type Language } from "./landing";
 import type { Config } from "../config";
 import type { Context } from "hono";
 import type { AppContext } from "../middleware";
-import { devicesPath, fontLink, pageHeader, workspacePage, type ChromeOptions } from "./workspace";
+import { devicesPath, fontLink, pageFooter, pageHeader, workspacePage, type ChromeOptions } from "./workspace";
 import { actionScript } from "./ui-actions";
 import type { Limits } from "../limits";
 import type { DashboardBrowse } from "./dashboard";
@@ -55,9 +55,7 @@ export function page(opts: PageOpts): string {
         ${opts.body}
       </div>
     </main>
-    <footer class="wrap foot"><div>${esc(copy[opts.lang ?? "en"].footer)}${
-      BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">${copy[opts.lang ?? "en"].source}</a>` : ""
-    }</div></footer>
+    ${pageFooter(opts.lang)}
   </div>
   ${actionScript(opts.lang)}
 </body>
@@ -225,11 +223,12 @@ export function pageLanding(baseUrl: string, limits: Limits, config?: Config, ac
   const [script, skill, mcp] = t.ways;
   const way = ([name, text]: string[], detail: string, wide = false) =>
     `<li class="path${wide ? " path-wide" : ""}"><h3 class="path-name">${name}</h3><p class="path-desc">${text}</p>${detail}</li>`;
+  const withUnit = (value: string, unit: string) => lang === "zh-TW" ? `${unit} ${value}` : `${value} ${unit}`;
   const limitItems = [
-    `${limits.retentionDays} ${t.days}`,
-    ...(config?.accessEnabled ? [`${limits.retentionDaysLinked} ${t.linked}`] : []),
-    `${limits.maxRetentionDays} ${t.max}`,
-    `${sizeLabel(formatMb(limits.maxFileBytes), lang)} ${t.per}`,
+    withUnit(sizeLabel(formatMb(limits.maxFileBytes), lang), t.per),
+    withUnit(t.days(limits.retentionDays), t.defaultTime),
+    ...(config?.accessEnabled ? [withUnit(t.days(limits.retentionDaysLinked), t.linked)] : []),
+    `${t.maximum} ${t.days(limits.maxRetentionDays)}`,
   ];
   return page({
     ...account, lang,
@@ -264,8 +263,10 @@ export function pageLanding(baseUrl: string, limits: Limits, config?: Config, ac
       </ul>
       <h2 class="section-title">${t.how}</h2>
       <ol class="spec-list">${t.steps.map(([name, text]) => `<li><span class="spec-term">${name}</span><p class="spec-desc">${text}</p></li>`).join("")}</ol>
-      <div class="limit-row"><strong>${t.storage}</strong>
-        <ul class="limit-list">${limitItems.map(item => `<li>${item}</li>`).join("")}</ul>
+      <div class="limit-row">
+        <ul class="limit-list" aria-label="${t.limits}">${limitItems.map(item => `<li>${item}</li>`).join("")}</ul>
+        <button class="limit-info" type="button" popovertarget="expiry-note" aria-label="${t.hint}"><span aria-hidden="true">i</span></button>
+        <div id="expiry-note" popover>${t.note}</div>
       </div>
     `,
   });
