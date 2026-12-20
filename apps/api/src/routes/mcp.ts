@@ -1,8 +1,9 @@
+import { changeExpiry, uploadTags, tagCatalog } from "../lib/tags";
 import type { Config } from "../config";
 import { UPLOAD, type DeviceRecord } from "../shared";
 import { Hono } from "hono";
 import { artifactUrls, sanitizeMime } from "../lib/device";
-import { formatExpiresIn, resolvePatchExpires } from "../lib/expiry";
+import { formatExpiresIn, parseExpires, resolvePatchExpires } from "../lib/expiry";
 import { iso, linkCode, randomId } from "../lib/ids";
 import {
   assertUploadAllowed,
@@ -23,6 +24,7 @@ import type { AppContext } from "../middleware";
 const MAX_BYTES = UPLOAD.maxBytesDirectUpload;
 
 const TOOLS = [
+  { name: "list_tags", description: "Discover tag suggestions and expiry rules before uploading. Reuse relevant key=value pairs.", inputSchema: { type: "object", properties: {} } },
   {
     name: "upload_artifact",
     description:
@@ -38,6 +40,7 @@ const TOOLS = [
         },
         mime: { type: "string", description: "MIME type (default application/octet-stream)" },
         title: { type: "string" },
+        tags: { type: "array", items: { type: "string" }, description: "Call list_tags first. Up to 12 key=value pairs, one per key." },
         visibility: { type: "string", enum: ["public", "private", "secret"] },
         password: { type: "string", description: "Optional share password" },
         expires: {
@@ -141,6 +144,12 @@ mcpRoutes.post("/mcp", async (c) => {
     const base = c.get("config").publicBaseUrl;
     const token = c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? "<device_token>";
 
+    if (name === "list_tags") {
+      if (!device) return mcpError(c, id, "missing device token");
+      const catalog = await tagCatalog(c.env.DB, device, c.get("config").tagPolicy);
+      return c.json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(catalog) }] } });
+    }
+
     if (name === "upload_artifact") {
       const contentB64 = args.content_base64 ? String(args.content_base64) : "";
       if (contentB64) {
@@ -159,10 +168,15 @@ mcpRoutes.post("/mcp", async (c) => {
 
       const path = String(args.path ?? "");
       if (!path) return mcpError(c, id, "path or content_base64 required");
+      const metadata = uploadTags(args.tags, c.get("config"));
+      if (!metadata) return mcpError(c, id, "invalid_tags");
+      const tags = metadata.tags.map(tag => `--form-string "tag=${tag}"`).join(" ");
+      const days = parseExpires(String(args.expires ?? ""));
+      const expiry = days ? `--form-string "expires=${days}d"` : "";
       const title = args.title ? `-F "title=${args.title}"` : "";
       const vis = args.visibility ? `-F "visibility=${args.visibility}"` : "";
       const cmd =
-        `curl -s -X POST "${base}/api/v1/artifacts" -H "Authorization: Bearer ${token}" -F "file=@${path}" ${title} ${vis}`.trim();
+        `curl -s -X POST "${base}/api/v1/artifacts" -H "Authorization: Bearer ${token}" -F "file=@${path}" ${title} ${vis} ${tags} ${expiry}`.trim();
       return c.json({
         jsonrpc: "2.0",
         id,
@@ -180,7 +194,7 @@ mcpRoutes.post("/mcp", async (c) => {
     if (name === "list_artifacts") {
       if (!device) return mcpError(c, id, "missing device token in Authorization header");
       const res = await c.env.DB.prepare(
-        "SELECT id, title, filename, mime, visibility, share_token, expires_at, size_bytes FROM artifacts WHERE device_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 50",
+        "SELECT id, title, tags, filename, mime, visibility, share_token, expires_at, size_bytes FROM artifacts WHERE device_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 50",
       )
         .bind(device.id, Date.now())
         .all();
@@ -188,7 +202,7 @@ mcpRoutes.post("/mcp", async (c) => {
         const r = row as Record<string, unknown>;
         const shareToken = r.share_token ? String(r.share_token) : null;
         const urls = artifactUrls(base, String(r.id), String(r.filename), { shareToken });
-        return { ...r, ...urls, expires_at: iso(Number(r.expires_at)) };
+        return { ...r, tags: JSON.parse(String(r.tags)), ...urls, expires_at: iso(Number(r.expires_at)) };
       });
       return c.json({
         jsonrpc: "2.0",
@@ -301,9 +315,7 @@ mcpRoutes.post("/mcp", async (c) => {
       if (!art || art.device_id !== device.id) return mcpError(c, id, "not_found");
       const resolved = resolvePatchExpires(expiresRaw, Date.now(), c.get("config").limits.maxRetentionDays);
       if (!resolved.ok) return mcpError(c, id, resolved.error);
-      await c.env.DB.prepare("UPDATE artifacts SET expires_at = ? WHERE id = ?")
-        .bind(resolved.expiresAt, art.id)
-        .run();
+      if (!await changeExpiry(c.env.DB, art.id, resolved.expiresAt)) return mcpError(c, id, "retention_limit");
       const shareToken = art.visibility === "secret" ? art.share_token : null;
       const urls = artifactUrls(base, art.id, art.filename, { shareToken });
       return c.json({
@@ -418,6 +430,8 @@ async function uploadBytes(
   args: Record<string, unknown>,
   contentB64: string,
 ) {
+  const metadata = uploadTags(args.tags, config);
+  if (!metadata) throw new Error("invalid_tags");
   let bytes: Uint8Array;
   try {
     const bin = atob(contentB64.replace(/\s/g, ""));
@@ -475,11 +489,13 @@ async function uploadBytes(
     config.limits,
     args.expires ? String(args.expires) : null,
     args.retention_days as string | number | null | undefined,
+    metadata,
   );
   const exp = expiresAt(retentionDays);
   const title = args.title ? String(args.title) : null;
 
   await insertArtifact(env.DB, {
+    tags: metadata.tags, retentionCap: metadata.cap,
     id: artId,
     deviceId: device.id,
     accountId: device.account_id,

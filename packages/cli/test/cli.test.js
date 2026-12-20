@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,8 @@ test("help exits 0 and prints usage", () => {
   assert.equal(r.status, 0);
   assert.match(r.stdout, /agentdrop init/);
   assert.match(r.stdout, /agentdrop upload/);
+  assert.match(r.stdout, /agentdrop tags/);
+  assert.match(r.stdout, /--tag key=value/);
   assert.match(r.stdout, /agentdrop delete/);
   assert.match(r.stdout, /agentdrop rotate/);
   assert.match(r.stdout, /share rotate/);
@@ -67,4 +69,25 @@ test("delete without id exits 1", () => {
   const r = run(["delete"]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /usage: agentdrop delete/);
+});
+
+test("tags and upload use device discovery and repeated tag fields", t => {
+  const home = mkdtempSync(join(tmpdir(), "tag-cli-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  mkdirSync(join(home, ".agentdrop"));
+  writeFileSync(join(home, ".agentdrop/token.json"), JSON.stringify({ base_url: "https://example.test", device_token: "fixture" }));
+  const mock = join(home, "fetch.mjs");
+  writeFileSync(mock, `globalThis.fetch = async (url, options) => {
+    if (String(url).endsWith("/api/v1/tags")) return Response.json({ tags: ["project=web"] });
+    return Response.json({ tags: options.body.getAll("tag") });
+  };`);
+  const env = { HOME: home, NODE_OPTIONS: "--import=" + mock };
+  const file = join(home, "report.txt");
+  writeFileSync(file, "hello");
+  const catalog = run(["tags"], env);
+  assert.equal(catalog.status, 0, catalog.stderr);
+  assert.deepEqual(JSON.parse(catalog.stdout).tags, ["project=web"]);
+  const upload = run(["upload", file, "--tag", "project=web", "--tag", "type=report"], env);
+  assert.equal(upload.status, 0, upload.stderr);
+  assert.deepEqual(JSON.parse(upload.stdout).tags, ["project=web", "type=report"]);
 });

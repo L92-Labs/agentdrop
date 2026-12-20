@@ -1,3 +1,4 @@
+import { copy, type Language } from "./landing";
 import type { Context } from "hono";
 import type { AppContext } from "../middleware";
 import { accessLogoutUrl } from "./access";
@@ -17,6 +18,7 @@ export function initials(email: string) {
 }
 
 export interface ChromeOptions {
+  lang?: Language;
   email?: string;
   admin?: boolean;
   logoutUrl?: string;
@@ -76,20 +78,21 @@ function navigationScript(screen: Screen | undefined, opts: ChromeOptions) {
 }
 
 export function pageHeader(screen: Screen | undefined, opts: ChromeOptions = {}) {
+  const t = copy[opts.lang ?? "en"];
   function link(name: Screen, href: string, warm = false) {
-    return `<a href="${href}"${screen === name ? ' aria-current="page"' : warm ? " data-warm" : ""}>${name}</a>`;
+    return `<a href="${href}"${screen === name ? ' aria-current="page"' : warm ? " data-warm" : ""}>${name === "Home" ? t.home : name === "Artifacts" ? t.files : name}</a>`;
   }
   const logout = opts.logoutUrl
     ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}" aria-label="Log out">${icon("logout")}Log out</a>` : "";
   const account = opts.email ? `<details class="identity">
-    <summary aria-label="Workspace"><span class="avatar" aria-hidden="true">${initials(opts.email)}</span><span>Workspace</span><i aria-hidden="true"></i></summary>
+    <summary aria-label="${t.workspace}"><span class="avatar" aria-hidden="true">${initials(opts.email)}</span><span>${t.workspace}</span><i aria-hidden="true"></i></summary>
     <div class="account-panel">
       <strong>${esc(opts.email)}</strong><small>${opts.admin ? "Administrator" : "Member"}</small>
       ${opts.admin ? link("Settings", settingsPath, true) + link("Users", settingsPath + "?tab=users", true) : ""}
       <a href="/dashboard#devices">Linked devices</a>
       ${logout}
     </div>
-  </details>` : logout || '<a class="workspace-link" href="/dashboard">Workspace ↗</a>';
+  </details>` : logout || `<a class="workspace-link" href="/dashboard">${t.workspace} ↗</a>`;
   return `<a class="skip" href="#main">Skip to content</a><header><div class="wrap bar">
     <a class="brand" href="/">${mark}${brand}</a>
     <nav class="nav" aria-label="Main">${link("Home", "/")}${link("Artifacts", "/dashboard", !opts.email || !screen)}${link("API", "/api")}</nav>

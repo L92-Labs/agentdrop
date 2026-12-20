@@ -78,8 +78,9 @@ Usage:
                                 Create device token → ~/.agentdrop/token.json
   agentdrop status              Device claim + rate tier
   agentdrop link                Start link flow (open verify_url, approve via Access)
+  agentdrop tags                Discover available tags and expiry rules
   agentdrop upload <file>       Upload [--title name] [--public|--private|--secret] [--url]
-                                [--password secret] [--expires 24h|7d]
+                                [--password secret] [--expires 24h|7d] [--tag key=value ...]
                                 .md files: local image paths are uploaded + rewritten
                                 Files over ~90MB use multipart (max 1GB)
   agentdrop list                List artifacts for this device
@@ -158,7 +159,7 @@ async function rewriteMarkdownAssets(mdPath, mdText, opts) {
 }
 
 async function uploadBytes(buf, name, opts) {
-  const { base, auth, title, visibility, password, expires } = opts;
+  const { base, auth, title, visibility, password, expires, tags } = opts;
   if (buf.byteLength > DIRECT_MAX) {
     const startRes = await fetchAgentdrop(`${base}/api/v1/artifacts/multipart`, {
       method: "POST",
@@ -170,6 +171,7 @@ async function uploadBytes(buf, name, opts) {
         visibility,
         password: password || undefined,
         expires: expires || undefined,
+        tags: tags?.length ? tags : undefined,
       }),
     });
     const startJson = await startRes.json().catch(() => ({}));
@@ -213,6 +215,7 @@ async function uploadBytes(buf, name, opts) {
 
   const form = new FormData();
   form.append("file", new Blob([buf]), name);
+  for (const tag of tags ?? []) form.append("tag", tag);
   if (title) form.append("title", title);
   if (visibility) form.append("visibility", visibility);
   if (password) form.append("password", password);
@@ -294,6 +297,8 @@ if (cmd === "init") {
       2,
     ),
   );
+} else if (cmd === "tags") {
+  console.log(JSON.stringify(await api("/api/v1/tags"), null, 2));
 } else if (cmd === "expires") {
   const id = rest[0];
   const expires = rest[1];
@@ -347,13 +352,17 @@ if (cmd === "init") {
   );
 } else if (cmd === "upload") {
   const positional = [];
+  const tags = [];
   let title;
   let visibility;
   let urlOnly = false;
   let password;
   let expires;
   for (let i = 0; i < rest.length; i++) {
-    if (rest[i] === "--title") {
+    if (rest[i] === "--tag") {
+      if (!rest[i + 1]?.includes("=")) throw new Error("--tag requires key=value");
+      tags.push(rest[++i]);
+    } else if (rest[i] === "--title") {
       title = rest[++i];
     } else if (rest[i] === "--public") {
       visibility = "public";
@@ -374,7 +383,7 @@ if (cmd === "init") {
   const file = positional[0];
   if (!file) {
     console.error(
-      "usage: agentdrop upload <path> [--title name] [--public|--private|--secret] [--password secret] [--expires 24h|7d] [--url]",
+      "usage: agentdrop upload <path> [--title name] [--public|--private|--secret] [--password secret] [--expires 24h|7d] [--tag key=value ...] [--url]",
     );
     process.exit(1);
   }
@@ -393,7 +402,7 @@ if (cmd === "init") {
   const base = requireBase(tokenData.base_url ?? DEFAULT_BASE);
   const auth = { Authorization: `Bearer ${tokenData.device_token}` };
   const name = basename(file);
-  const opts = { base, auth, title, visibility, password, expires };
+  const opts = { base, auth, title, visibility, password, expires, tags };
 
   let buf;
   let assets = [];
@@ -420,6 +429,7 @@ if (cmd === "init") {
         visibility,
         password: password || undefined,
         expires: expires || undefined,
+        tags: tags?.length ? tags : undefined,
       }),
     });
     const startJson = await startRes.json().catch(() => ({}));

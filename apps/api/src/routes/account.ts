@@ -1,3 +1,4 @@
+import { changeExpiry } from "../lib/tags";
 import { Hono } from "hono";
 import { accessLogoutUrl } from "../lib/access";
 import { accountUsage, artifactUrls, formatBytes } from "../lib/device";
@@ -208,9 +209,7 @@ accountRoutes.patch("/dashboard/artifacts/:id", async (c) => {
     );
   }
 
-  await c.env.DB.prepare("UPDATE artifacts SET expires_at = ? WHERE id = ?")
-    .bind(resolved.expiresAt, art.id)
-    .run();
+  if (!await changeExpiry(c.env.DB, art.id, resolved.expiresAt)) return c.json({ error: "retention_limit" }, 400);
 
   const shareToken = art.visibility === "secret" ? art.share_token : null;
   const urls = artifactUrls(c.get("config").publicBaseUrl, art.id, art.filename, { shareToken });

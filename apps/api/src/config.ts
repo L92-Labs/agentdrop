@@ -31,6 +31,7 @@ export interface VisibilityPolicy {
 }
 
 export interface Config {
+  readonly tagPolicy?: import('./lib/tags').TagPolicy;
   readonly corsOrigins: ReadonlySet<string>;
   readonly publicBaseUrl: string;
   readonly limits: Limits;

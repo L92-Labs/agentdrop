@@ -10,6 +10,10 @@ Private artifact hosting for coding agents: upload screenshots, HTML, video, Mar
 
 Keep Home, Artifacts and API in the same positions across public and signed-in pages. Put account and administration actions in Workspace. Support ordinary links with JavaScript disabled.
 
+## Agent handoff
+
+Home explains the agent-to-human review loop in English, French and Traditional Chinese. An agent discovers relevant tags before sending a file and returns its link and expiry in chat. People filter files by project, type or other dimensions. Administrators can curate tag values and decide whether lifetimes are defaults or hard limits. Existing files retain their original expiry.
+
 ## Problem
 
 Agents produce files constantly (diffs as screenshots, HTML previews, logs, videos). Pasting into chat burns context; public pastebins are wrong for private work; S3/R2 DIY is too much friction per machine.

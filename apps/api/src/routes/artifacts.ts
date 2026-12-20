@@ -1,3 +1,4 @@
+import { changeExpiry, uploadTags, tagCatalog } from "../lib/tags";
 import { UPLOAD } from "../shared";
 import { Hono } from "hono";
 import { artifactUrls, sanitizeMime } from "../lib/device";
@@ -20,6 +21,13 @@ import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 export const artifactRoutes = new Hono<AppContext>();
+
+artifactRoutes.get("/api/v1/tags", async (c) => {
+  const device = c.get("device");
+  if (!device) return c.json({ error: "missing_device_token" }, 401);
+  c.header("Cache-Control", "private, no-store");
+  return c.json(await tagCatalog(c.env.DB, device, c.get("config").tagPolicy));
+});
 
 artifactRoutes.post("/api/v1/artifacts", async (c) => {
   const device = c.get("device");
@@ -44,6 +52,8 @@ artifactRoutes.post("/api/v1/artifacts", async (c) => {
     return c.json({ error: "file_required" }, 400);
   }
 
+  const metadata = uploadTags(form.getAll("tag"), c.get("config"));
+  if (!metadata) return c.json({ error: "invalid_tags" }, 400);
   const gate = await assertUploadAllowed(c.env.DB, device, file.size, c.get("config").limits);
   if (!gate.ok) {
     const body = { ...gate.body };
@@ -104,11 +114,13 @@ artifactRoutes.post("/api/v1/artifacts", async (c) => {
     c.get("config").limits,
     form.get("expires") as string | null,
     form.get("retention_days") as string | null,
+    metadata,
   );
   const exp = expiresAt(retentionDays);
   const title = (form.get("title") as string) || null;
 
   await insertArtifact(c.env.DB, {
+    tags: metadata.tags, retentionCap: metadata.cap,
     id,
     deviceId: device.id,
     accountId: device.account_id,
@@ -149,7 +161,7 @@ artifactRoutes.get("/api/v1/artifacts", async (c) => {
   if (!device) return c.json({ error: "missing_device_token" }, 401);
 
   const rows = await c.env.DB.prepare(
-    `SELECT id, title, filename, mime, size_bytes, visibility, share_token, expires_at, created_at
+    `SELECT id, title, tags, filename, mime, size_bytes, visibility, share_token, expires_at, created_at
      FROM artifacts WHERE device_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 100`,
   )
     .bind(device.id, Date.now())
@@ -160,7 +172,7 @@ artifactRoutes.get("/api/v1/artifacts", async (c) => {
     const r = row as Record<string, unknown>;
     const shareToken = r.share_token ? String(r.share_token) : null;
     const urls = artifactUrls(base, String(r.id), String(r.filename), { shareToken });
-    return { ...r, ...urls, expires_at: iso(Number(r.expires_at)) };
+    return { ...r, tags: JSON.parse(String(r.tags)), ...urls, expires_at: iso(Number(r.expires_at)) };
   });
 
   return c.json({ artifacts });
@@ -321,9 +333,7 @@ artifactRoutes.patch("/api/v1/artifacts/:id", async (c) => {
     );
   }
 
-  await c.env.DB.prepare("UPDATE artifacts SET expires_at = ? WHERE id = ?")
-    .bind(resolved.expiresAt, loaded.art.id)
-    .run();
+  if (!await changeExpiry(c.env.DB, loaded.art.id, resolved.expiresAt)) return c.json({ error: "retention_limit" }, 400);
 
   const shareToken =
     loaded.art.visibility === "secret" ? loaded.art.share_token : null;

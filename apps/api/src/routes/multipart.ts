@@ -1,3 +1,4 @@
+import { uploadTags } from "../lib/tags";
 import { UPLOAD } from "../shared";
 import { Hono } from "hono";
 import { sanitizeMime } from "../lib/device";
@@ -35,6 +36,8 @@ type MultipartRow = {
   rate_key: string;
   expires_at: number;
   password_hash: string | null;
+  tags: string;
+  retention_cap: number | null;
 };
 
 export const multipartRoutes = new Hono<AppContext>();
@@ -49,6 +52,7 @@ multipartRoutes.post("/api/v1/artifacts/multipart", async (c) => {
     mime?: string;
     size_bytes?: number;
     title?: string;
+    tags?: string[];
     visibility?: string;
     retention_days?: number;
     expires?: string;
@@ -61,6 +65,8 @@ multipartRoutes.post("/api/v1/artifacts/multipart", async (c) => {
     return c.json({ error: "size_bytes_required" }, 400);
   }
 
+  const metadata = uploadTags(body.tags, c.get("config"));
+  if (!metadata) return c.json({ error: "invalid_tags" }, 400);
   const gate = await assertUploadAllowed(c.env.DB, device, sizeBytes, c.get("config").limits);
   if (!gate.ok) {
     const out = { ...gate.body };
@@ -98,13 +104,14 @@ multipartRoutes.post("/api/v1/artifacts/multipart", async (c) => {
     c.get("config").limits,
     body.expires,
     body.retention_days,
+    metadata,
   );
   const sessionExpires = Date.now() + 6 * 3600_000;
   await c.env.DB.prepare(
     `INSERT INTO multipart_uploads
      (id, device_id, account_id, r2_key, r2_upload_id, filename, mime, title, visibility, share_token,
-      size_bytes, retention_days, parts_json, rate_key, created_at, expires_at, password_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?)`,
+      size_bytes, retention_days, parts_json, rate_key, created_at, expires_at, password_hash, tags, retention_cap)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -123,6 +130,7 @@ multipartRoutes.post("/api/v1/artifacts/multipart", async (c) => {
       Date.now(),
       sessionExpires,
       passwordHash,
+      JSON.stringify(metadata.tags), metadata.cap,
     )
     .run();
 
@@ -205,6 +213,8 @@ multipartRoutes.post("/api/v1/artifacts/multipart/:uploadId/complete", async (c)
     return c.json({ error: "size_mismatch" }, 400);
   }
   const config = c.get("config");
+  const metadata = uploadTags(JSON.parse(session.tags), config);
+  if (!metadata) return c.json({ error: "invalid_tags" }, 400);
   const gate = await assertUploadAllowed(c.env.DB, device, session.size_bytes, config.limits);
   if (!gate.ok) return c.json(gate.body, gate.status);
   const visibility = normalizeVisibility(session.visibility, Boolean(session.account_id), config);
@@ -213,8 +223,10 @@ multipartRoutes.post("/api/v1/artifacts/multipart/:uploadId/complete", async (c)
   const multipart = c.env.DATA.resumeMultipartUpload(session.r2_key, session.r2_upload_id);
   await multipart.complete(parts.map((p) => ({ partNumber: p.partNumber, etag: p.etag })));
 
-  const exp = expiresAt(Math.min(session.retention_days, config.limits.maxRetentionDays));
+  const cap = Math.min(session.retention_cap ?? Infinity, metadata.cap ?? Infinity);
+  const exp = expiresAt(Math.min(session.retention_days, cap, config.limits.maxRetentionDays));
   await insertArtifact(c.env.DB, {
+    tags: metadata.tags, retentionCap: Number.isFinite(cap) ? cap : null,
     id: session.id,
     deviceId: session.device_id,
     accountId: session.account_id,

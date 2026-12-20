@@ -1,3 +1,4 @@
+import { language } from "./lib/landing";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { AppEnv } from "./config";
@@ -80,7 +81,9 @@ app.get("/skill.md", (c) => {
 
 app.get("/", async (c) => {
   const config = c.get("config");
-  return c.html(pageLanding(config.publicBaseUrl, config.limits, config, await signedInMenu(c)));
+  c.header("Vary", "Accept-Language", { append: true });
+  const lang = language(c.req.query("lang") ?? c.req.header("Accept-Language"));
+  return c.html(pageLanding(config.publicBaseUrl, config.limits, config, await signedInMenu(c), lang));
 });
 
 app.get("/api", async (c) => {

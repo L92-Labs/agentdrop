@@ -19,6 +19,7 @@ export const fields = [
 export type Settings = Partial<Record<typeof fields[number][0], number>> & {
   defaultVisibility?: Visibility;
   allowed?: Visibility[];
+  tagPolicy?: Config['tagPolicy'];
 };
 
 export function quotaCap(value: number | null | undefined, ceiling: number) {
@@ -46,7 +47,7 @@ export function restrictSettings(base: Config, policy: Settings): Config {
   }
   limits.retentionDays = Math.min(limits.retentionDays, limits.maxRetentionDays);
   limits.retentionDaysLinked = Math.min(limits.retentionDaysLinked, limits.maxRetentionDays);
-  return { ...base, visibility: { allowed: accepted, defaultVisibility }, limits };
+  return { ...base, tagPolicy: policy.tagPolicy, visibility: { allowed: accepted, defaultVisibility }, limits };
 }
 
 export async function readSettings(db: SqlDatabase): Promise<Settings> {
