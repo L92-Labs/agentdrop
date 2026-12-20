@@ -22,6 +22,19 @@ describe("skill", () => {
     expect(md).toContain("set_expiry");
   });
 
+  it("preserves the CLI fallback schema and enrollment mode in every language", () => {
+    for (const enrolled of [false, true]) {
+      const commands = (["en", "fr", "zh-TW"] as const).map(lang =>
+        setupPrompt(base, enrolled, lang).split("`").find(part => part.includes("jq -e --arg base")),
+      );
+      expect(new Set(commands).size).toBe(1);
+      expect(commands[0]).toContain(`--arg base "${base}"`);
+      expect(commands[0]).toContain("{device_token: .device_token, device_id: .device_id, base_url: $base}");
+      expect(commands[0]).toContain("chmod 600 ~/.agentdrop/token.json");
+      expect(commands[0]?.includes("X-Enroll-Token")).toBe(enrolled);
+    }
+  });
+
   it("setupPrompt references skill.md and token path", () => {
     for (const lang of ["en", "fr", "zh-TW"] as const) {
       const text = setupPrompt(base, true, lang);

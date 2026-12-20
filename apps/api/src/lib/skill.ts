@@ -142,16 +142,20 @@ For markdown with local images, use the **CLI** (\`agentdrop upload report.md\`)
 }
 
 export function setupPrompt(baseUrl: string, enrollmentRequired = false, lang: import("./landing").Language = "en"): string {
+  // The init endpoint returns the device fields only. The CLI also needs the server URL.
+  const initialize = `\`(umask 077 && mkdir -p ~/.agentdrop && chmod 700 ~/.agentdrop && curl -fsS -X POST "${baseUrl}/api/v1/device/init"${enrollmentRequired ? ' -H "X-Enroll-Token: $AGENTDROP_ENROLL_TOKEN"' : ""} | jq -e --arg base "${baseUrl}" '{device_token: .device_token, device_id: .device_id, base_url: $base}' > ~/.agentdrop/token.json && chmod 600 ~/.agentdrop/token.json)\``;
   if (lang === "fr") return `Configure ${BRAND.name} sur cette machine pour me transmettre les fichiers à vérifier.
 
-1. Si la CLI est disponible, lance agentdrop init ${baseUrl}. Sinon, utilise POST ${baseUrl}/api/v1/device/init et enregistre le jeton dans ~/.agentdrop/token.json avec les droits 600.${enrollmentRequired ? " Demande à l’administrateur de définir AGENTDROP_ENROLL_TOKEN localement et utilise l’en-tête X-Enroll-Token." : ""} Ne divulgue jamais les jetons.
+1. Si la CLI est disponible, lance agentdrop init ${baseUrl}. Sinon, exécute la commande ci-dessous pour enregistrer le jeton, l’identifiant de l’appareil et l’URL du serveur.${enrollmentRequired ? " Demande à l’administrateur de définir AGENTDROP_ENROLL_TOKEN localement et utilise l’en-tête X-Enroll-Token." : ""} Ne divulgue jamais les jetons.
+   ${initialize}
 2. Installe ${baseUrl}/skill.md dans ~/.agents/skills/agentdrop/SKILL.md et relie ce dossier aux répertoires de compétences de tes agents.
 3. Si le dépôt est disponible, installe la CLI avec pnpm cli:link. Vérifie la connexion avec agentdrop status ou GET ${baseUrl}/api/v1/device/status.
 4. Facultatif : connecte ${baseUrl}/mcp avec le jeton Bearer de l’appareil.
 5. Consulte agentdrop tags ou list_tags avant l’envoi. Réutilise les étiquettes pertinentes avec agentdrop upload chemin --tag project=website. Envoie-moi le lien de consultation et sa date d’expiration.`;
   if (lang === "zh-TW") return `請在這台裝置上設定 ${BRAND.name}，讓你能把檔案傳給我檢閱。
 
-1. 如果已安裝 CLI，請執行 agentdrop init ${baseUrl}。否則請使用 POST ${baseUrl}/api/v1/device/init，將權杖儲存在 ~/.agentdrop/token.json，並設定權限為 600。${enrollmentRequired ? "請管理員在本機設定 AGENTDROP_ENROLL_TOKEN，並使用 X-Enroll-Token 標頭。" : ""}切勿公開權杖。
+1. 如果已安裝 CLI，請執行 agentdrop init ${baseUrl}。否則請執行下列指令，儲存權杖、裝置識別碼與伺服器網址。${enrollmentRequired ? "請管理員在本機設定 AGENTDROP_ENROLL_TOKEN，並使用 X-Enroll-Token 標頭。" : ""}切勿公開權杖。
+   ${initialize}
 2. 下載 ${baseUrl}/skill.md 並安裝至 ~/.agents/skills/agentdrop/SKILL.md，將此資料夾連結至各代理程式的技能目錄。
 3. 如果有原始碼，請在專案根目錄執行 pnpm cli:link 安裝 CLI。使用 agentdrop status 或 GET ${baseUrl}/api/v1/device/status 確認連線。
 4. 選用：使用裝置的 Bearer 權杖連線至 ${baseUrl}/mcp。
@@ -162,7 +166,7 @@ Do all of the following:
 
 1. **Initialize device token**${enrollmentRequired ? "\n   - This instance requires enrollment. Have the operator set AGENTDROP_ENROLL_TOKEN locally before initialization. Never print it or paste it into chat." : ""}
    - Prefer \`agentdrop init ${baseUrl}\` if the CLI is on PATH
-   - Else: \`mkdir -p ~/.agentdrop && chmod 700 ~/.agentdrop\` then \`curl -fsS -X POST "${baseUrl}/api/v1/device/init"${enrollmentRequired ? ' -H "X-Enroll-Token: $AGENTDROP_ENROLL_TOKEN"' : ""} | jq -e --arg base "${baseUrl}" '{device_token: .device_token, device_id: .device_id, base_url: $base}' > ~/.agentdrop/token.json && chmod 600 ~/.agentdrop/token.json\`
+   - Else: ${initialize}
 
 2. **Install the ${BRAND.name} skill** (required)
    - Fetch ${baseUrl}/skill.md
