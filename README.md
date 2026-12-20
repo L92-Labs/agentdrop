@@ -10,7 +10,7 @@ container (SQLite and local disk), and is MIT licensed.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/L92-Labs/agentdrop/tree/main/apps/api)
 
-![Agentdrop landing page](docs/images/home.webp)
+![Agentdrop homepage with coding agent setup, upload options and storage limits](docs/images/home.webp)
 
 - **Upload** from the CLI, with plain `curl`, or over MCP (`POST /mcp`)
 - **Share** a file with a public link (an unguessable URL), a secret link (adds a `?s=` token), or a password. Files can also be private.
