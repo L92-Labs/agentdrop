@@ -50,6 +50,13 @@ export const copy = {
 
 export type Language = keyof typeof copy;
 export function language(value?: string): Language {
-  const first = value?.split(",")[0].trim().toLowerCase().split(/[-;]/)[0];
-  return first === "fr" ? "fr" : first === "zh" ? "zh-TW" : "en";
+  const preferences = (value ?? "").split(",").map(item => {
+    const [locale, weight] = item.trim().toLowerCase().split(/;\s*q=/);
+    return { code: locale.split("-")[0], weight: Number(weight ?? 1) };
+  }).filter(p => p.weight > 0).sort((a, b) => b.weight - a.weight);
+  for (const { code } of preferences) {
+    if (code === "zh") return "zh-TW";
+    if (code === "fr" || code === "en") return code;
+  }
+  return "en";
 }

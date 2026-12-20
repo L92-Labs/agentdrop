@@ -1,3 +1,4 @@
+import { translator } from "./i18n";
 import { copy, type Language } from "./landing";
 import type { Context } from "hono";
 import type { AppContext } from "../middleware";
@@ -53,6 +54,12 @@ function navigationScript(screen: Screen | undefined, opts: ChromeOptions) {
   <script${nonce}>
   (() => {
     const menu = document.querySelector('.identity');
+    document.querySelector('#language')?.addEventListener('change', event => {
+      const url = new URL(location.href);
+      url.pathname = url.pathname.replace(/^(\\/a\\/[^/]+)\\/unlock$/, '$1');
+      url.searchParams.set('lang', event.target.value);
+      location.assign(url.href);
+    });
     document.addEventListener('click', event => {
       if (menu && !menu.contains(event.target)) menu.open = false;
       const link = event.target.closest('header a');
@@ -79,24 +86,31 @@ function navigationScript(screen: Screen | undefined, opts: ChromeOptions) {
 
 export function pageHeader(screen: Screen | undefined, opts: ChromeOptions = {}) {
   const t = copy[opts.lang ?? "en"];
+  const tr = translator(opts.lang);
   function link(name: Screen, href: string, warm = false) {
-    return `<a href="${href}"${screen === name ? ' aria-current="page"' : warm ? " data-warm" : ""}>${name === "Home" ? t.home : name === "Artifacts" ? t.files : name}</a>`;
+    return `<a href="${href}"${screen === name ? ' aria-current="page"' : warm ? " data-warm" : ""}>${name === "Home" ? t.home : name === "Artifacts" ? t.files : tr(name)}</a>`;
   }
   const logout = opts.logoutUrl
-    ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}" aria-label="Log out">${icon("logout")}Log out</a>` : "";
+    ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}" aria-label="${tr("Log out")}">${icon("logout")}${tr("Log out")}</a>` : "";
   const account = opts.email ? `<details class="identity">
     <summary aria-label="${t.workspace}"><span class="avatar" aria-hidden="true">${initials(opts.email)}</span><span>${t.workspace}</span><i aria-hidden="true"></i></summary>
     <div class="account-panel">
-      <strong>${esc(opts.email)}</strong><small>${opts.admin ? "Administrator" : "Member"}</small>
+      <strong>${esc(opts.email)}</strong><small>${tr(opts.admin ? "Administrator" : "Member")}</small>
       ${opts.admin ? link("Settings", settingsPath, true) + link("Users", settingsPath + "?tab=users", true) : ""}
-      <a href="/dashboard#devices">Linked devices</a>
+      <a href="/dashboard#devices">${tr("Linked devices")}</a>
       ${logout}
     </div>
   </details>` : logout || `<a class="workspace-link" href="/dashboard">${t.workspace} ↗</a>`;
-  return `<a class="skip" href="#main">Skip to content</a><header><div class="wrap bar">
+  return `<a class="skip" href="#main">${tr("Skip to content")}</a><header><div class="wrap bar">
     <a class="brand" href="/">${mark}${brand}</a>
-    <nav class="nav" aria-label="Main">${link("Home", "/")}${link("Artifacts", "/dashboard", !opts.email || !screen)}${link("API", "/api")}</nav>
-    ${account}
+    <nav class="nav" aria-label="${tr("Main")}">${link("Home", "/")}${link("Artifacts", "/dashboard", !opts.email || !screen)}${link("API", "/api")}</nav>
+    <div class="account-tools">
+      <label class="locale"><span aria-hidden="true">${opts.lang === "zh-TW" ? "繁中" : opts.lang === "fr" ? "FR" : "EN"} ▾</span>
+        <select id="language" aria-label="${t.language}">${Object.entries({ en:"English", fr:"Français", "zh-TW":"繁體中文" }).map(([code, label]) =>
+          `<option lang="${code}" value="${code}"${code === (opts.lang ?? "en") ? " selected" : ""}>${label}</option>`).join("")}</select>
+      </label>
+      ${account}
+    </div>
   </div></header>${navigationScript(screen, opts)}`;
 }
 
@@ -109,19 +123,20 @@ export function workspacePage(opts: ChromeOptions & {
   body: string;
   script: string;
 }) {
+  const tr = translator(opts.lang);
   return `<!doctype html>
-<html lang="en"><head>
+<html lang="${opts.lang ?? "en"}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin">
-<title>${opts.title} · ${brand}</title>
+<title>${tr(opts.title)} · ${brand}</title>
 ${fontLink}
 <style>${workspaceStyles}</style></head>
 <body>
 ${pageHeader(opts.title, opts)}
 <main class="wrap" id="main" tabindex="-1">
-  <div class="intro"><div><h1>${opts.title}</h1><p>${opts.description}</p></div>${opts.action ?? ""}</div>
+  <div class="intro"><div><h1>${tr(opts.title)}</h1><p>${tr(opts.description)}</p></div>${opts.action ?? ""}</div>
   ${opts.body}
 </main>
-<footer class="wrap foot row"><a href="/api">API documentation</a><b>${brand}</b></footer>
+<footer class="wrap foot row"><a href="/api">${tr("API documentation")}</a><b>${brand}</b></footer>
 ${opts.script}</body></html>`;
 }

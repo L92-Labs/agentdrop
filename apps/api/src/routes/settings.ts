@@ -1,3 +1,4 @@
+import { languageFor, translator, limitLabel } from "../lib/i18n";
 import { parseRules } from "../lib/tags";
 import { Hono } from "hono";
 import { accessLogoutUrl } from "../lib/access";
@@ -27,6 +28,8 @@ function pageNumber(value?: string) {
 }
 
 settingsRoutes.get(path, async (c) => {
+  const lang = languageFor(c);
+  const tr = translator(lang);
   const config = c.get("config");
   const users = c.req.query("tab") === "users";
   const n = pageNumber(c.req.query("page"));
@@ -37,20 +40,21 @@ settingsRoutes.get(path, async (c) => {
   const requested = c.req.query("role");
   const role = requested === "admin" || requested === "member" ? requested : "all";
   const body = users
-    ? usersPanel(await userUsage(c.env.DB, (n - 1) * 25, q, role, c.env.SETTINGS_ADMIN_EMAILS), config, n, q, role)
-    : settingsForm(config, loadConfig(c.env, c.req.url), await totalStorageUsed(c.env.DB));
+    ? usersPanel(await userUsage(c.env.DB, (n - 1) * 25, q, role, c.env.SETTINGS_ADMIN_EMAILS), config, n, q, role, lang)
+    : settingsForm(config, loadConfig(c.env, c.req.url), await totalStorageUsed(c.env.DB), lang);
   const notice = c.req.query("saved") ? (users ? "Quota saved." : "Settings saved.") : "";
   return c.html(workspacePage({
+    lang,
     title: users ? "Users" : "Settings",
     email: account.email ?? account.id,
     admin: true,
     nonce,
     logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, config.publicBaseUrl),
     description: users ? "Review storage use and set individual quotas." :
-      `Manage uploads and sharing for <strong>${esc(new URL(config.publicBaseUrl).host)}</strong>`,
-    action: users ? "" : saveButton,
-    body: (notice ? `<p class="notice" role="status">${notice}</p>` : "") + body,
-    script: adminControls(nonce),
+      `${tr("Manage uploads and sharing for")} <strong>${esc(new URL(config.publicBaseUrl).host)}</strong>`,
+    action: users ? "" : saveButton(lang),
+    body: (notice ? `<p class="notice" role="status">${tr(notice)}</p>` : "") + body,
+    script: adminControls(nonce, lang),
   }));
 });
 
@@ -72,9 +76,11 @@ settingsRoutes.post(path, async (c) => {
   if (c.req.header("Origin") !== new URL(base.publicBaseUrl).origin) return formError(c, "Forbidden origin", 403);
   const form = await c.req.formData().catch(() => null);
   if (!form) return formError(c, "Invalid form", 400);
+  const lang = languageFor(c);
+  const tr = translator(lang);
   const inline = c.req.header("Accept") === "application/json";
   const invalid = (message: string, field?: string) =>
-    inline ? c.json({ message, field }, 400) : formError(c, message, 400);
+    inline ? c.json({ message: tr(message), field }, 400) : formError(c, message, 400);
   const saved = (url: string) => inline ? c.json({ url }) : c.redirect(url, 303);
   const account = form.get("account");
   if (typeof account === "string") {
@@ -110,7 +116,7 @@ settingsRoutes.post(path, async (c) => {
     const days = key.toLowerCase().includes("retention");
     if (typeof input !== "string" || !input.trim() || !Number.isFinite(value) ||
         (!days && !Number.isSafeInteger(value)) || value < 0 || (kind === "positive" && !value)) {
-      return invalid("Invalid value for " + label, key);
+      return invalid(tr("Invalid value for ") + limitLabel(label, lang), key);
     }
     if (value !== 0 || kind !== "quota") requested[key] = value;
   }
@@ -125,7 +131,7 @@ settingsRoutes.post(path, async (c) => {
   }
   for (const [key, label] of fields) {
     if (requested[key] != null && effective.limits[key] !== requested[key]) {
-      return invalid(label + " exceeds the applicable limit.", key);
+      return invalid(limitLabel(label, lang) + tr(" exceeds the applicable limit."), key);
     }
   }
   await saveSettings(c.env.DB, requested);

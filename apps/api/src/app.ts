@@ -1,4 +1,4 @@
-import { language } from "./lib/landing";
+import { languageFor } from "./lib/i18n";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { AppEnv } from "./config";
@@ -35,9 +35,22 @@ app.onError(errorHandler);
 app.notFound((c) => {
   logger.info(c, "not_found", { method: c.req.method, path: c.req.path });
   if (wantsHtml(c)) {
-    return c.html(pageError("Not found", "The page you're looking for doesn't exist.", 404), 404);
+    return c.html(pageError("Not found", "The page you're looking for doesn't exist.", 404, false, languageFor(c)), 404);
   }
   return c.json({ ok: false, error: { code: "not_found", message: "not found" } }, 404);
+});
+
+app.use("*", async (c, next) => {
+  await next();
+  if (!c.res.headers.get("Content-Type")?.startsWith("text/html") || c.req.path.startsWith("/r/") || c.req.path.endsWith("/render")) return;
+  const lang = languageFor(c);
+  c.header("Content-Language", lang);
+  c.header("Vary", "Accept-Language, Cookie", { append: true });
+  if (c.req.method === "GET" && c.req.query("lang") === lang) {
+    c.header("Cache-Control", "private, no-store");
+    c.header("Set-Cookie", `agentdrop_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly` +
+      (c.req.url.startsWith("https:") ? "; Secure" : ""), { append: true });
+  }
 });
 
 app.use("*", configMiddleware());
@@ -81,16 +94,15 @@ app.get("/skill.md", (c) => {
 
 app.get("/", async (c) => {
   const config = c.get("config");
-  c.header("Vary", "Accept-Language", { append: true });
-  const lang = language(c.req.query("lang") ?? c.req.header("Accept-Language"));
+  const lang = languageFor(c);
   return c.html(pageLanding(config.publicBaseUrl, config.limits, config, await signedInMenu(c), lang));
 });
 
 app.get("/api", async (c) => {
   const config = c.get("config");
-  return c.html(pageApiDocs(config.publicBaseUrl, config, await signedInMenu(c)));
+  return c.html(pageApiDocs(config.publicBaseUrl, config, await signedInMenu(c), languageFor(c)));
 });
 
-app.get("/demo", async (c) => c.html(pageDemo(await signedInMenu(c))));
+app.get("/demo", async (c) => c.html(pageDemo(await signedInMenu(c), languageFor(c))));
 
 export type { AppEnv };

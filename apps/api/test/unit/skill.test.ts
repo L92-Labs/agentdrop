@@ -10,6 +10,8 @@ describe("skill", () => {
     expect(md).toMatch(/^---\nname: agentdrop/);
     expect(md).toContain(base);
     expect(md).toContain("upload_artifact");
+    expect(md).toContain("list_tags");
+    expect(md).toContain("agentdrop tags");
     expect(md).toContain("Markdown + local images");
     expect(md).toContain("agentdrop upload ./report.md");
     expect(md).toContain("Limits on this instance");
@@ -21,6 +23,11 @@ describe("skill", () => {
   });
 
   it("setupPrompt references skill.md and token path", () => {
+    for (const lang of ["en", "fr", "zh-TW"] as const) {
+      const text = setupPrompt(base, true, lang);
+      for (const command of ["agentdrop tags", "agentdrop status", "X-Enroll-Token", "agentdrop init", "/skill.md"])
+        expect(text).toContain(command);
+    }
     const prompt = setupPrompt(base);
     expect(prompt).toContain(`${base}/skill.md`);
     expect(prompt).toContain("~/.agents/skills/agentdrop/SKILL.md");

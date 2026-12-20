@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+- Switch the entire web interface between English, French and Traditional Chinese from any page. The choice persists across visits.
+- The setup prompts and agent skill describe tag discovery, uploads and link handoff with expiry.
+
 - Home explains file handoff from AI agents in English, French and Traditional Chinese, with the configured storage lifetimes.
 - Discover and attach key=value tags via CLI, API and MCP. Filter artifacts by multiple tags. Administrators can control new values and set default or maximum lifetimes. Apply migration 0010 before deployment.
 

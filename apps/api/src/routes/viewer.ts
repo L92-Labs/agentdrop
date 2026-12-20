@@ -1,3 +1,4 @@
+import { languageFor } from "../lib/i18n";
 import { Hono } from "hono";
 import { artifactUrls } from "../lib/device";
 import { iso } from "../lib/ids";
@@ -110,18 +111,19 @@ async function passwordOk(
 viewerRoutes.get("/a/:id", async (c) => {
   const art = await loadArtifact(c.env.DB, c.req.param("id"));
   if (!art || art.expires_at <= Date.now()) {
-    return c.html(pageError("Not found", "This artifact doesn't exist or has expired.", 404), 404);
+    return c.html(pageError("Not found", "This artifact doesn't exist or has expired.", 404, false, languageFor(c)), 404);
   }
   if (!canView(c, art)) {
     const msg =
       art.visibility === "secret"
         ? "This secret link is missing or invalid."
         : "Sign in with the linked account or use the uploading device token to view this file.";
-    return c.html(pageError("Private artifact", msg, 403, c.get("config").accessEnabled), 403);
+    return c.html(pageError("Private artifact", msg, 403, c.get("config").accessEnabled, languageFor(c)), 403);
   }
   if (!(await passwordOk(c, art))) {
     return c.html(
       pagePasswordGate({
+        lang: languageFor(c),
         id: art.id,
         title: art.title || art.filename,
         secretQs: secretQs(c),
@@ -151,6 +153,7 @@ viewerRoutes.get("/a/:id", async (c) => {
 
   return c.html(
     pageViewer({
+      lang: languageFor(c),
       account: await signedInMenu(c),
       id: art.id,
       title: art.title || art.filename,
@@ -171,10 +174,10 @@ viewerRoutes.get("/a/:id", async (c) => {
 viewerRoutes.post("/a/:id/unlock", async (c) => {
   const art = await loadArtifact(c.env.DB, c.req.param("id"));
   if (!art || art.expires_at <= Date.now()) {
-    return c.html(pageError("Not found", "This artifact doesn't exist or has expired.", 404), 404);
+    return c.html(pageError("Not found", "This artifact doesn't exist or has expired.", 404, false, languageFor(c)), 404);
   }
   if (!canView(c, art)) {
-    return c.html(pageError("Private artifact", "You cannot unlock this file.", 403), 403);
+    return c.html(pageError("Private artifact", "You cannot unlock this file.", 403, false, languageFor(c)), 403);
   }
   if (!art.password_hash) {
     return c.redirect(`/a/${art.id}${secretQs(c)}`);
@@ -186,6 +189,7 @@ viewerRoutes.post("/a/:id/unlock", async (c) => {
   if (!ok) {
     return c.html(
       pagePasswordGate({
+        lang: languageFor(c),
         id: art.id,
         title: art.title || art.filename,
         secretQs: secretQs(c),

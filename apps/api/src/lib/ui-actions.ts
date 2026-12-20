@@ -1,4 +1,8 @@
-export const actionScript = `<div class="toast" id="toast" role="status" aria-live="polite"></div>
+import { translator, type Language } from "./i18n";
+
+export function actionScript(lang: Language = "en") {
+  const tr = translator(lang);
+  return `<div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
     const titleToggle = document.getElementById('title-toggle');
     if (titleToggle && window.ResizeObserver) {
@@ -10,7 +14,7 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
       titleToggle.onclick = () => {
         const collapsed = heading.classList.toggle('collapsed');
         titleToggle.setAttribute('aria-expanded', String(!collapsed));
-        titleToggle.textContent = collapsed ? 'Show full title' : 'Collapse title';
+        titleToggle.textContent = collapsed ? ${JSON.stringify(tr("Show full title"))} : ${JSON.stringify(tr("Collapse title"))};
       };
     }
     let toastTimer;
@@ -27,8 +31,8 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
         }, 3200);
       }, 60);
     }
-    function copyText(text, message = 'Link copied') {
-      const fallback = () => prompt('Copy this link or text', text);
+    function copyText(text, message = ${JSON.stringify(tr("Link copied"))}) {
+      const fallback = () => prompt(${JSON.stringify(tr("Copy this link or text"))}, text);
       if (!navigator.clipboard) return fallback();
       navigator.clipboard.writeText(text).then(() => announce(message), fallback);
     }
@@ -87,7 +91,7 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
         host.append(error);
         return null;
       };
-      const login = 'Your session may have expired. Reload to sign in again.';
+      const login = ${JSON.stringify(tr("Your session may have expired. Reload to sign in again."))};
       try {
         const response = await fetch('/dashboard/' + path, {
           method, redirect: 'manual', credentials: 'same-origin',
@@ -95,55 +99,56 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
         });
         if (response.type === 'opaqueredirect' || response.status === 401) return failure(login);
         if (!response.headers.get('content-type')?.includes('application/json')) {
-          return failure(response.status === 403 ? login : 'Unexpected response. Reload to check your session.');
+          return failure(response.status === 403 ? login : ${JSON.stringify(tr("Unexpected response. Reload to check your session."))});
         }
         const result = await response.json();
         if (response.ok && result.ok) return result;
         const messages = {
-          access_required: login, not_found: 'This item is no longer available. Refresh the list.',
-          not_secret: 'This link is no longer secret. Refresh the list.',
-          retention_limit: 'This file has a maximum lifetime set by its tags. Choose a shorter expiry.',
-          invalid_expires: 'Choose a lifetime within the instance limit.'
+          access_required: login, not_found: ${JSON.stringify(tr("This item is no longer available. Refresh the list."))},
+          not_secret: ${JSON.stringify(tr("This link is no longer secret. Refresh the list."))},
+          retention_limit: ${JSON.stringify(tr("This file has a maximum lifetime set by its tags. Choose a shorter expiry."))},
+          invalid_expires: ${JSON.stringify(tr("Choose a lifetime within the instance limit."))}
         };
-        return failure(messages[result.error] || 'Could not save this change. Reload and try again.');
+        return failure(messages[result.error] || ${JSON.stringify(tr("Could not save this change. Reload and try again."))});
       } catch {
-        return failure('Change could not be confirmed. Check your connection and reload before retrying.');
+        return failure(${JSON.stringify(tr("Change could not be confirmed. Check your connection and reload before retrying."))});
       } finally {
         host.removeAttribute('aria-busy');
       }
     }
     async function deleteArtifact(id, btn) {
-      if (!id || !confirm('Permanently delete ' + targetName(btn) + '?')) return false;
+      if (!id || !confirm(${JSON.stringify(tr("Permanently delete "))} + targetName(btn) + '?')) return false;
       const done = await mutate(btn, 'artifacts/' + encodeURIComponent(id), 'DELETE');
-      if (done && btn.closest('.artifact-card')) refreshList(btn, 'Artifact deleted');
+      if (done && btn.closest('.artifact-card')) refreshList(btn, ${JSON.stringify(tr("Artifact deleted"))});
       return !!done;
     }
     async function deleteArtifactAndGo(id, btn, href) {
       if (await deleteArtifact(id, btn)) location.href = href;
     }
     async function revokeDevice(id, btn) {
-      if (!id || !confirm('Revoke ' + btn.closest('.device-row').querySelector('.device-name').innerText + '? Its token will stop working immediately.')) return;
-      if (await mutate(btn, 'devices/' + encodeURIComponent(id), 'DELETE')) refreshList(btn, 'Device revoked');
+      if (!id || !confirm(${JSON.stringify(tr("Revoke "))} + btn.closest('.device-row').querySelector('.device-name').innerText + ${JSON.stringify(tr("? Its token will stop working immediately."))})) return;
+      if (await mutate(btn, 'devices/' + encodeURIComponent(id), 'DELETE')) refreshList(btn, ${JSON.stringify(tr("Device revoked"))});
     }
     async function shareAction(id, action, btn) {
-      const msg = action === 'rotate' ? 'Rotate the link and invalidate previous links?' : 'Revoke the link and make this file private?';
+      const msg = action === 'rotate' ? ${JSON.stringify(tr("Rotate the link and invalidate previous links?"))} : ${JSON.stringify(tr("Revoke the link and make this file private?"))};
       if (!id || !confirm(targetName(btn) + ': ' + msg)) return;
       const result = await mutate(btn, 'artifacts/' + encodeURIComponent(id) + '/share/' + action, 'POST');
       if (!result) return;
-      if (action === 'revoke') return refreshList(btn, 'Link revoked. Artifact is private.');
+      if (action === 'revoke') return refreshList(btn, ${JSON.stringify(tr("Link revoked. Artifact is private."))});
       const card = btn.closest('.artifact-card');
       card.querySelector('a.btn-primary').href = result.url;
       card.querySelector('[data-copy-url]').dataset.copyUrl = result.url;
-      copyText(result.url, 'New link copied');
+      copyText(result.url, ${JSON.stringify(tr("New link copied"))});
     }
     async function setExpiry(id, expires, btn) {
       const current = Date.parse(btn.closest('.artifact-card').querySelector('time').dateTime);
       const proposed = expires === 'now' ? Date.now() : Date.now() + parseInt(expires, 10) * 86400000;
-      const change = expires === 'now' ? 'Expire now and disable the link for ' :
-        'Shorten expiry to ' + new Date(proposed).toLocaleString() + ' for ';
+      const change = expires === 'now' ? ${JSON.stringify(tr("Expire now and disable the link for "))} :
+        ${JSON.stringify(tr("Shorten expiry to "))} + new Date(proposed).toLocaleString(document.documentElement.lang) + ${JSON.stringify(tr(" for "))};
       if ((expires === 'now' || proposed < current) && !confirm(change + targetName(btn) + '?')) return;
       if (await mutate(btn, 'artifacts/' + encodeURIComponent(id), 'PATCH', { expires })) {
-        refreshList(btn, expires === 'now' ? 'Artifact expired' : 'Expiry updated');
+        refreshList(btn, expires === 'now' ? ${JSON.stringify(tr("Artifact expired"))} : ${JSON.stringify(tr("Expiry updated"))});
       }
     }
   </script>`;
+}
