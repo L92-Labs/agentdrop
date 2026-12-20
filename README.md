@@ -140,7 +140,7 @@ device token.
 
 | API docs | Viewer |
 |--|--|
-| ![API docs](docs/images/api-docs.webp) | ![Artifact viewer](docs/images/viewer.webp) |
+| ![API reference with curl upload examples](docs/images/api-docs.webp) | ![Shared weekly metrics chart with download and copy link controls](docs/images/viewer.webp) |
 
 ## Layout
 
