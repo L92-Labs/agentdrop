@@ -132,7 +132,9 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 | `GET` | `/api/v1/link/status` | Shows whether this device is linked |
 | `GET`/`POST` | `/link/:code` | Approval page, behind Access |
 | `GET` | `/api/v1/account` | Devices, artifacts, limits and usage for the signed-in account |
-| `GET` | `/dashboard` | Dashboard. Under `/dashboard/…`: artifact delete, share rotate/revoke, expiry `PATCH`, and device revoke. |
+| `GET` | `/dashboard` | Browse artifacts and see the linked device count. Artifact actions include delete, share rotation or revocation and expiry changes. |
+| `GET` | `/dashboard/devices` | List active devices linked to the signed-in account. |
+| `DELETE` | `/dashboard/devices/:id` | Revoke a device linked to the signed-in account. |
 
 On Cloudflare Access deployments, the header shows Log out beside the signed-in account on Artifacts, Settings and Users.
 

@@ -184,7 +184,9 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .manage-label{font:650 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--quiet)}
 .manage-row{display:flex;flex-wrap:wrap;gap:6px}
 .manage-row .btn{flex:1 1 110px;padding:6px 8px;text-transform:none}
-#devices{margin-top:40px}
+#devices{margin-top:0}
+.device-list{list-style:none;margin:0;padding:0}
+#devices h2 .count{font:650 12px var(--mono);color:var(--quiet);margin-inline-start:6px}
 .device-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--stroke)}
 .device-row:last-child{border-bottom:0}
 .device-name{flex:1;min-width:0;overflow-wrap:anywhere}

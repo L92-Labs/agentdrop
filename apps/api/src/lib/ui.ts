@@ -5,8 +5,7 @@ import { copy, type Language } from "./landing";
 import type { Config } from "../config";
 import type { Context } from "hono";
 import type { AppContext } from "../middleware";
-import { fontLink, pageHeader, workspacePage, type ChromeOptions } from "./workspace";
-import { stack } from "./workspace-art";
+import { devicesPath, fontLink, pageHeader, workspacePage, type ChromeOptions } from "./workspace";
 import { actionScript } from "./ui-actions";
 import type { Limits } from "../limits";
 import type { DashboardBrowse } from "./dashboard";
@@ -132,15 +131,15 @@ export function setupSection(baseUrl: string, enrollmentRequired = false, lang: 
   const t = copy[lang];
   const prompt = setupPrompt(baseUrl, enrollmentRequired, lang);
   return `
-      <section id="setup" class="setup-section">
-        <h2 class="section-title">${t.machine}</h2>
-        <p class="lead lead-spaced">${t.install}</p>
-        <div class="prompt-panel">
-          <textarea id="setup-prompt" class="prompt-source" readonly aria-hidden="true" tabindex="-1">${esc(prompt)}</textarea>
-          <button class="btn btn-primary prompt-copy" type="button" onclick="copyText(document.getElementById('setup-prompt').value, '${t.copied}')">${t.copy}</button>
-          <pre class="prompt-text" tabindex="0" role="region" aria-label="${t.prompt}">${esc(prompt)}</pre>
-        </div>
-        <p class="meta-links">${t.skill}: <a href="${esc(baseUrl)}/skill.md">${esc(baseUrl)}/skill.md</a> · ${t.mcp} <code>${esc(baseUrl)}/mcp</code></p>
+      <section id="setup" class="setup-section prompt-panel" aria-labelledby="setup-title">
+        <p class="setup-kicker">${t.kicker}</p>
+        <h2 id="setup-title" class="setup-title">${t.machine}</h2>
+        <p class="setup-lead">${t.install}</p>
+        <button class="btn btn-primary prompt-copy" type="button" onclick="copyText(document.getElementById('setup-prompt').textContent, '${t.copied}')">${t.copy}</button>
+        <details class="prompt-details">
+          <summary>${t.more}</summary>
+          <pre class="prompt-text" id="setup-prompt" tabindex="0" role="region" aria-label="${t.prompt}">${esc(prompt)}</pre>
+        </details>
       </section>`;
 }
 
@@ -223,6 +222,15 @@ export function pageDemo(account?: ChromeOptions, lang: Language = "en"): string
 
 export function pageLanding(baseUrl: string, limits: Limits, config?: Config, account?: ChromeOptions, lang: Language = "en"): string {
   const t = copy[lang];
+  const [script, skill, mcp] = t.ways;
+  const way = ([name, text]: string[], detail: string, wide = false) =>
+    `<li class="path${wide ? " path-wide" : ""}"><h3 class="path-name">${name}</h3><p class="path-desc">${text}</p>${detail}</li>`;
+  const limitItems = [
+    `${limits.retentionDays} ${t.days}`,
+    ...(config?.accessEnabled ? [`${limits.retentionDaysLinked} ${t.linked}`] : []),
+    `${limits.maxRetentionDays} ${t.max}`,
+    `${sizeLabel(formatMb(limits.maxFileBytes), lang)} ${t.per}`,
+  ];
   return page({
     ...account, lang,
     title: t.home,
@@ -240,21 +248,25 @@ export function pageLanding(baseUrl: string, limits: Limits, config?: Config, ac
             <a class="btn btn-ghost" href="/demo">${t.demo}</a>
           </div>
         </div>
-        <div class="hero-aside">${stack}</div>
+        ${setupSection(baseUrl, config?.enrollmentRequired, lang)}
       </div>
-      <h2 class="section-title">${t.how}</h2>
-      <ol class="spec-list">${t.steps.map(([name, text]) => `<li><span class="spec-term">${name}</span><p class="spec-desc">${text}</p></li>`).join("")}</ol>
-      <div class="storage-note"><strong>${t.storage}</strong>
-        <p>${limits.retentionDays} ${t.days} · ${config?.accessEnabled ? limits.retentionDaysLinked + " " + t.linked + " · " : ""}${limits.maxRetentionDays} ${t.max} · ${sizeLabel(formatMb(limits.maxFileBytes), lang)} ${t.per}</p>
-      </div>
-      ${setupSection(baseUrl, config?.enrollmentRequired, lang)}
-      <h2 class="section-title">${t.upload}</h2>
+      <h2 class="section-title">${t.paths}</h2>
+      <ul class="path-list">
+        ${way(script, `
           <div class="terminal" tabindex="0" role="region" aria-label="${t.example}">
             <div class="terminal-label">HTTP API</div>
             <pre class="code"><span class="prompt">$ </span><span class="cmd">curl -X POST ${esc(baseUrl)}/api/v1/artifacts</span> \\
   -H <span class="cmd">"Authorization: Bearer dev_…"</span> \\
   -F <span class="cmd">"file=@screenshot.png"</span></pre>
-          </div>
+          </div>`, true)}
+        ${way(skill, `<a class="path-ref" href="${esc(baseUrl)}/skill.md">${esc(baseUrl)}/skill.md</a>`)}
+        ${way(mcp, `<code class="path-ref">${esc(baseUrl)}/mcp</code>`)}
+      </ul>
+      <h2 class="section-title">${t.how}</h2>
+      <ol class="spec-list">${t.steps.map(([name, text]) => `<li><span class="spec-term">${name}</span><p class="spec-desc">${text}</p></li>`).join("")}</ol>
+      <div class="limit-row"><strong>${t.storage}</strong>
+        <ul class="limit-list">${limitItems.map(item => `<li>${item}</li>`).join("")}</ul>
+      </div>
     `,
   });
 }
@@ -397,29 +409,13 @@ function artifactCard(a: DashboardArtifact, preview: boolean, lang: Language): s
 
 export function pageDashboard(
   email: string,
-  devices: DashboardDevice[],
+  deviceCount: number,
   artifacts: DashboardArtifact[],
   storage?: { used: number; max: number; usedLabel: string; maxLabel: string },
-  opts?: { lang?: Language; logoutUrl?: string; maxFileLabel?: string; settings?: boolean; browse?: DashboardBrowse },
+  opts?: { lang?: Language; logoutUrl?: string; settings?: boolean; browse?: DashboardBrowse },
 ): string {
   const lang = opts?.lang ?? "en";
   const tr = translator(lang);
-  const deviceHtml =
-    devices.length > 0
-      ? devices
-          .map((d) => {
-            const name = d.label
-              ? `<span>${esc(d.label)}</span><code class="device-id">${esc(d.id)}</code>`
-              : `<code>${esc(d.id)}</code>`;
-            return `<div class="device-row">
-              <span class="badge">${tr("Device")}</span>
-              <span class="device-name">${name}</span>
-              <button class="btn btn-danger" type="button" aria-label="${tr("Revoke")} ${esc(d.label || d.id)}" data-device-id="${esc(d.id)}" onclick="revokeDevice(this.dataset.deviceId, this)">${tr("Revoke")}</button>
-            </div>`;
-          })
-          .join("")
-      : `<div class="empty"><p>${tr("No linked devices yet.")}</p></div>`;
-
   const browse = opts?.browse;
   const total = browse?.total ?? artifacts.length;
   const artifactHtml = artifacts.length
@@ -441,18 +437,13 @@ export function pageDashboard(
     body: `
       <div class="stat-row">
         <div><div class="stat-value">${total}</div><div class="stat-label">${tr("Active artifacts")}</div></div>
-        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">${tr("Linked devices")} <span aria-hidden="true">↓</span></a></div></div>
+        <div><div class="stat-value">${deviceCount}</div><div class="stat-label"><a href="${devicesPath}">${tr("Linked devices")} <span aria-hidden="true">→</span></a></div></div>
         ${storageHtml}
       </div>
       ${browse && (total || browse.q || browse.tags?.length || browse.visibility !== "all") ? artifactToolbar(browse, lang) : ""}
       ${storage?.max && storage.used >= storage.max ? `<p class="quota-warning" role="status">${storage.used > storage.max ? tr("Over quota") : tr("Storage full")}. ${tr("Remove files or request more storage before uploading. Existing shares still work.")}</p>` : ""}
       ${artifactHtml}
       ${browse ? artifactPagination(browse, lang) : ""}
-      <section id="devices" class="frame"><div class="card">
-        <h2>${tr("Linked devices")}</h2>
-        <p>${tr("Run")} <code>agentdrop link</code> ${tr("on a machine to connect it.")}${opts?.maxFileLabel ? tr(" Maximum file size ") + esc(sizeLabel(opts.maxFileLabel, lang)) + "." : ""}</p>
-        ${deviceHtml}
-      </div></section>
     `,
   });
 }

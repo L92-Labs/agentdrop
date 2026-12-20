@@ -1,3 +1,4 @@
+import { pageDevices } from "../../src/lib/ui-devices";
 import { loadConfig, type AppEnv } from "../../src/config";
 import { DEFAULT_LIMITS } from "../../src/limits";
 import { describe, expect, it } from "vitest";
@@ -53,6 +54,18 @@ describe("ui", () => {
     expect(html).not.toContain('onclick="copyText("Set up');
   });
 
+  it("pageLanding puts skill setup in the hero, keeps the prompt collapsible and lists every pathway", () => {
+    const html = pageLanding("http://localhost", DEFAULT_LIMITS);
+    const hero = html.slice(html.indexOf('class="hero-split"'), html.indexOf("Three ways in"));
+    expect(hero).toContain('id="setup"');
+    expect(hero).toContain(">Copy skill setup</button>");
+    expect(hero).toMatch(/<details class="prompt-details">\s*<summary>Show the full prompt<\/summary>\s*<pre class="prompt-text"/);
+    for (const text of ["http://localhost/api/v1/artifacts", 'href="http://localhost/skill.md"', "http://localhost/mcp"])
+      expect(html.slice(html.indexOf("Three ways in"))).toContain(text);
+    expect(html).toMatch(/<ul class="limit-list">(<li>[^<]+<\/li>){3}<\/ul>/);
+    expect(html).not.toContain('class="hero-aside"');
+  });
+
   it("adapts onboarding to enrollment and sign-in without exposing configuration values", () => {
     const config = loadConfig({ ENROLL_TOKEN: "fixture-only", VERIFY_PROXY_IDENTITY: async () => null } as unknown as AppEnv);
     const landing = pageLanding("http://localhost", DEFAULT_LIMITS, config);
@@ -67,10 +80,10 @@ describe("ui", () => {
     expect(pageApiDocs("http://localhost", loadConfig({} as AppEnv))).toContain("linking are disabled");
   });
 
-  it("setupSection uses textarea not inline JSON onclick", () => {
+  it("setupSection copies the displayed prompt from a single source", () => {
     const html = setupSection("http://localhost");
     expect(html).toContain('id="setup-prompt"');
-    expect(html).toContain("getElementById('setup-prompt').value");
+    expect(html).toContain("getElementById('setup-prompt').textContent");
   });
 
   it("wantsHtml detects HTML paths", () => {
@@ -89,7 +102,7 @@ describe("ui", () => {
   it("pageDashboard includes delete controls", () => {
     const html = pageDashboard(
       "user@test.com",
-      [{ id: "dvc_1", label: "box" }],
+      1,
       [
         {
           id: "art_abc",
@@ -109,18 +122,32 @@ describe("ui", () => {
     expect(html).toContain('data-artifact-id="art_abc"');
     expect(html).toContain("btn-danger");
     expect(html).toContain("user@test.com");
-    expect(html).toContain("revokeDevice");
+    expect(html).not.toContain("data-device-id");
+    expect(html).not.toContain('id="devices"');
+    expect(html).toContain('href="/dashboard/devices"');
     expect(html).toContain("100 B");
     expect(html).toContain("Log out");
     expect(html).toContain("Expires in");
     expect(html).toContain("setExpiry");
     expect(html).toContain("Shorten expiry to");
     expect(html).toContain("targetName(btn)");
-    expect(pageDashboard("u@test.com", [], [], { used: 3, max: 2, usedLabel: "3 B", maxLabel: "2 B" })).toContain("Over quota");
+    expect(pageDashboard("u@test.com", 0, [], { used: 3, max: 2, usedLabel: "3 B", maxLabel: "2 B" })).toContain("Over quota");
     expect(html).toContain(">Expire in 7 days</button>");
     expect(html).toContain(">Expire now</button>");
     expect(html.split("</header>")[0]).toContain('<a class="btn btn-ghost topbar-logout"');
-    expect(pageDashboard("member@test.com", [], [])).not.toContain('aria-label="Log out"');
+    expect(pageDashboard("member@test.com", 0, [])).not.toContain('aria-label="Log out"');
+  });
+
+  it("pageDevices lists revoke controls, escapes labels and keeps focus fallbacks", () => {
+    const html = pageDevices("user@test.com", [{ id: "dvc_1", label: "<b>box</b>" }, { id: "dvc_2", label: null }], { maxFileLabel: "1 MB" });
+    expect(html).toContain("<h1>Devices</h1>");
+    expect(html).toContain('aria-current="page">Devices</a>');
+    expect(html).toContain('data-device-id="dvc_1"');
+    expect(html).toContain("revokeDevice");
+    expect(html).toContain('id="devices-heading"');
+    expect(html).not.toContain("<b>box</b>");
+    expect(pageDevices("u@test.com", [])).toContain("No linked devices yet.");
+    expect(pageDevices("u@test.com", [{ id: "d", label: "Box" }], { lang: "zh-TW" })).toContain("撤銷 Box");
   });
 
   it("pageViewer shows delete only when the viewer can delete", () => {
@@ -230,7 +257,7 @@ describe("ui", () => {
   });
 
   it("dashboard card keeps secondary actions in a hidden manage panel", () => {
-    const html = pageDashboard("u@test.com", [], [artifact()]);
+    const html = pageDashboard("u@test.com", 0, [artifact()]);
     expect(html).toContain(
       'aria-expanded="false" aria-controls="manage-art_abc" onclick="toggleManage(this)"',
     );
@@ -241,14 +268,14 @@ describe("ui", () => {
   });
 
   it("dashboard share group only renders for secret artifacts", () => {
-    const html = pageDashboard("u@test.com", [], [artifact({ id: "art_s", visibility: "secret" })]);
+    const html = pageDashboard("u@test.com", 0, [artifact({ id: "art_s", visibility: "secret" })]);
     expect(html).toContain('<div class="manage-group" data-share-group>');
     expect(html).toContain('data-share-action="rotate"');
     expect(html).toContain('data-share-action="revoke"');
   });
 
   it("uses local previews and does not request password-protected images", () => {
-    const html = pageDashboard("member@example.test", [], [
+    const html = pageDashboard("member@example.test", 0, [
       artifact({ password_protected: true }),
       ...["text/html", "application/pdf", "text/markdown", "audio/mpeg", "video/mp4"].map(
         (mime, i) => artifact({ id: "art_" + i, mime }),
@@ -265,7 +292,7 @@ describe("ui", () => {
   it("bounds preview bytes and skips locked, oversized and unknown-size images", () => {
     const files = [1_500_001, undefined, 1_400_000, 1_500_000, 100_001, 100_000, 1].map((sizeBytes, i) =>
       artifact({ id: "art_" + i, sizeBytes, raw_url: "/preview/" + i }));
-    const html = pageDashboard("member@example.test", [], [
+    const html = pageDashboard("member@example.test", 0, [
       artifact({ password_protected: true, sizeBytes: 50 }), ...files,
     ]);
     expect(Array.from(html.matchAll(/<img src="([^"]+)"/g), match => match[1])).toEqual([
@@ -275,7 +302,7 @@ describe("ui", () => {
   });
 
   it("each artifact card has exactly one primary link: open", () => {
-    const html = pageDashboard("u@test.com", [], [artifact(), artifact({ id: "art_2", visibility: "secret" })]);
+    const html = pageDashboard("u@test.com", 0, [artifact(), artifact({ id: "art_2", visibility: "secret" })]);
     const cards = html.split('<article class="artifact-card"').slice(1);
     expect(cards).toHaveLength(2);
     expect(html).toContain('aria-labelledby="title-art_abc"');
@@ -303,10 +330,10 @@ describe("ui", () => {
     expect(without).not.toContain("Log out");
   });
 
-  it("setup prompt source is not a tab stop and scroll regions are focusable", () => {
+  it("setup has one prompt and both scroll regions are focusable", () => {
     const html = pageLanding("http://localhost", DEFAULT_LIMITS);
-    expect(html).toContain('class="prompt-source" readonly aria-hidden="true" tabindex="-1"');
-    expect(html).toContain('class="prompt-text" tabindex="0" role="region" aria-label="Setup prompt"');
+    expect(html.match(/id="setup-prompt"/g)).toHaveLength(1);
+    expect(html).toContain('class="prompt-text" id="setup-prompt" tabindex="0" role="region" aria-label="Setup prompt"');
     expect(html).toContain('class="terminal" tabindex="0" role="region" aria-label="Example upload command"');
   });
 
@@ -323,11 +350,12 @@ describe("ui", () => {
     const pages = [
       pageDemo(),
       pageLanding("http://localhost", DEFAULT_LIMITS),
-      pageDashboard("u@test.com", [{ id: "dvc_1", label: "box" }, { id: "dvc_2", label: null }], [
+      pageDashboard("u@test.com", 2, [
         artifact(),
         artifact({ id: "art_s", visibility: "secret", mime: "text/html", password_protected: true }),
-      ], { used: 1, max: 2, usedLabel: "1 B", maxLabel: "2 B" }, { logoutUrl: "/logout", maxFileLabel: "1 MB" }),
-      pageDashboard("u@test.com", [], []),
+      ], { used: 1, max: 2, usedLabel: "1 B", maxLabel: "2 B" }, { logoutUrl: "/logout" }),
+      pageDashboard("u@test.com", 0, []),
+      pageDevices("u@test.com", [{ id: "dvc_1", label: "box" }], { logoutUrl: "/logout" }),
       pagePasswordGate({ id: "art_x", title: "t", error: "nope", mime: "text/plain", sizeBytes: 12 }),
       pageLinkApprove("CODE-1234", "u@test.com"),
       pageLinkSuccess(),

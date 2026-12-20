@@ -1,6 +1,6 @@
 import { languageFor } from "../lib/i18n";
 import { changeExpiry } from "../lib/tags";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { accessLogoutUrl } from "../lib/access";
 import { accountUsage, artifactUrls, formatBytes } from "../lib/device";
 import { browseArtifacts } from "../lib/dashboard";
@@ -9,12 +9,13 @@ import { isAdmin } from "../lib/admin";
 import { iso } from "../lib/ids";
 import { mintShareToken } from "../lib/upload";
 import { formError, pageDashboard, pageError, type DashboardDevice } from "../lib/ui";
+import { pageDevices } from "../lib/ui-devices";
 import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
 
 export const accountRoutes = new Hono<AppContext>();
 
-accountRoutes.get("/dashboard", async (c) => {
+function requireAccount(c: Context<AppContext>) {
   if (!c.get("config").accessEnabled) {
     return c.html(
       pageError(
@@ -25,15 +26,38 @@ accountRoutes.get("/dashboard", async (c) => {
       404,
     );
   }
-  const account = c.get("accessAccount");
-  if (!account) return formError(c, "Sign in through the configured identity provider", 401);
-
+  if (!c.get("accessAccount")) return formError(c, "Sign in through the configured identity provider", 401);
   c.header("Cache-Control", "private, no-store");
+  return null;
+}
+
+const listDevices = (db: SqlDatabase, accountId: string) => db.prepare(
+  "SELECT id, label FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
+).bind(accountId).all<DashboardDevice>();
+
+accountRoutes.get("/dashboard/devices", async (c) => {
+  const denied = requireAccount(c);
+  if (denied) return denied;
+  const account = c.get("accessAccount")!;
   const { limits, publicBaseUrl: base } = c.get("config");
-  const [devices, { artifacts, browse, used }, admin] = await Promise.all([
+  const [devices, admin] = await Promise.all([listDevices(c.env.DB, account.id), isAdmin(c.env, account)]);
+  return c.html(pageDevices(account.email ?? account.id, devices.results ?? [], {
+    lang: languageFor(c),
+    logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, base),
+    maxFileLabel: formatBytes(limits.maxFileBytes),
+    settings: admin,
+  }));
+});
+
+accountRoutes.get("/dashboard", async (c) => {
+  const denied = requireAccount(c);
+  if (denied) return denied;
+  const account = c.get("accessAccount")!;
+  const { limits, publicBaseUrl: base } = c.get("config");
+  const [deviceCount, { artifacts, browse, used }, admin] = await Promise.all([
     c.env.DB.prepare(
-      "SELECT id, label FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
-    ).bind(account.id).all<DashboardDevice>(),
+      "SELECT COUNT(*) AS total FROM devices WHERE account_id = ? AND revoked_at IS NULL",
+    ).bind(account.id).first<{ total: number }>(),
     browseArtifacts(c.env.DB, account.id, base, new URL(c.req.url).searchParams),
     isAdmin(c.env, account),
   ]);
@@ -41,7 +65,7 @@ accountRoutes.get("/dashboard", async (c) => {
   return c.html(
     pageDashboard(
       account.email ?? account.id,
-      devices.results ?? [],
+      deviceCount?.total ?? 0,
       artifacts,
       {
         used,
@@ -52,7 +76,6 @@ accountRoutes.get("/dashboard", async (c) => {
       {
         lang: languageFor(c), browse,
         logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, base),
-        maxFileLabel: formatBytes(limits.maxFileBytes),
         settings: admin,
       },
     ),

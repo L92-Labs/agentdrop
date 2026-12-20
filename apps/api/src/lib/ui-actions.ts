@@ -62,7 +62,7 @@ export function actionScript(lang: Language = "en") {
       } catch {}
       location.reload();
     }
-    if (document.getElementById('devices')) {
+    if (document.querySelector('#devices-heading, .stat-row')) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(returnKey));
         if (saved) {
@@ -71,7 +71,7 @@ export function actionScript(lang: Language = "en") {
           const existing = Array.from(items).find(item => saved.panel && item.getAttribute('aria-controls') === saved.panel);
           if (existing) toggleManage(existing);
           const next = existing || items[Math.min(saved.index, items.length - 1)] ||
-            document.querySelector(saved.device ? '#devices h2' : 'main h1');
+            document.querySelector(saved.device ? '#devices-heading' : 'main h1');
           next.tabIndex = next.matches('button') ? 0 : -1;
           next.focus();
           announce(saved.message);
