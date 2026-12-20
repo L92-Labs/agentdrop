@@ -16,15 +16,11 @@ code,pre,.endpoint-path,.endpoint-method,.code-display,.error-code{font-family:v
 code{font-size:.93em}
 .meta-note,.meta-links{margin-top:16px;font-size:14px}
 .meta-links a,.md-body a{color:var(--link)}
-.storage-note{background:var(--soft);padding:18px 22px;border-radius:14px;margin-top:16px}
-.storage-note p{margin-top:4px}
-.hero-split{display:grid;grid-template-columns:1.1fr 1fr;gap:5%;align-items:center;margin:22px 0 54px}
-.hero-copy h1{display:block;font-size:clamp(42px,5.5vw,78px);text-wrap:balance}
-.hero-aside{min-width:0;text-align:center;background:radial-gradient(#2758ef23 1px,transparent 1px) center/16px 16px}
-.hero-aside svg{display:block;width:min(100%,405px);margin:auto}
+.hero-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:clamp(28px,5%,64px);align-items:center;margin:4px 0 8px}
+.hero-copy h1{display:block;font-size:clamp(40px,5vw,68px);text-wrap:balance}
 .hero-copy h1 em{display:block;color:var(--blue);font-style:normal}
-.hero-copy .lead{max-width:40ch}
-@media(max-width:960px){.hero-aside svg{width:min(100%,250px)}}
+.hero-copy .lead{max-width:42ch}
+.hero-split~.section-title{margin:40px 0 14px;font-size:clamp(24px,2.6vw,28px)}
 .hero-actions,.demo-controls,.viewer-actions,.badge-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hero-actions{margin-top:24px}
 .terminal,.prompt-panel{background:var(--ink);color:var(--cream);padding:26px;border-radius:14px;overflow:auto}
@@ -34,17 +30,45 @@ code{font-size:.93em}
 .terminal pre.code { overflow-x: visible; width: max-content; min-width: 100%; }
 .code,.prompt-text{font-size:14px;line-height:1.8;margin:18px 0 0}
 .prompt{color:var(--sky)}
-.prompt-source,.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-.prompt-copy,.prompt-copy:hover{background:var(--sky);color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.prompt-copy,.prompt-copy:hover{background:var(--sky);color:var(--ink);border-color:var(--sky)}
 .prompt-copy:hover{background:#cee6ff}
 .prompt-text{white-space:pre-wrap;overflow:auto;max-height:24rem}
+/* Setup is the first action: one copy button, the full prompt on demand. */
+.setup-section.prompt-panel{position:relative;overflow:visible;background:radial-gradient(120% 90% at 100% 0,#2758ef59,transparent 62%),var(--ink);box-shadow:0 22px 50px #1643ba2e;border:1px solid #2758ef66}
+.setup-kicker{color:var(--sky);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.setup-title{margin-top:10px;color:var(--cream);font-size:clamp(23px,2.4vw,29px)}
+.setup-lead{margin-top:8px;color:#c4cfe6;max-width:48ch}
+.setup-section .prompt-copy{width:100%;min-height:50px;margin-top:20px;font-size:15px}
+.prompt-details{margin-top:10px}
+.prompt-details summary{min-height:44px;padding:0;color:var(--sky);font-size:14px;justify-content:flex-start;list-style:none}
+.prompt-details summary::-webkit-details-marker{display:none}
+.prompt-details summary:hover{background:none;text-decoration:underline}
+.prompt-details summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s var(--ease)}
+.prompt-details[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.prompt-details .prompt-text{margin-top:6px;max-height:18rem;padding:14px 16px;background:#ffffff0f;border-radius:10px;font-size:13px;line-height:1.65}
+.path-list{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:12px;padding:0;margin:0;list-style:none}
+.path{display:flex;flex-direction:column;min-width:0;padding:20px;background:var(--cream);border:1px solid var(--stroke);border-radius:14px}
+.path-name{font-size:18px}
+.path-desc{margin-top:6px;font-size:14px}
+.path-ref{display:block;margin-top:auto;padding-top:14px;color:var(--link);font:600 13px var(--mono)}
+.path .terminal{margin-top:14px;padding:14px 16px;border-radius:10px}
+.path .terminal-label{font-size:11px}
+.path .code{margin-top:8px;font-size:13px;line-height:1.7}
+.limit-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:14px}
+.limit-list{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;list-style:none}
+.limit-list li{padding:4px 11px;background:var(--soft);color:var(--link);border-radius:999px;font-weight:700}
 .prompt-text:focus-visible,.terminal:focus-visible{outline:3px solid var(--sky);outline-offset:-4px}
 .spec-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;list-style:none}
 .spec-list,.endpoint{background:var(--cream);border:1px solid var(--stroke);border-radius:14px}
-.spec-list li,.endpoint{padding:21px}
+.spec-list li{padding:16px 18px}
+.endpoint{padding:21px}
 .spec-list li+li{border-left:1px solid var(--stroke)}
-.spec-term{display:block;font:750 22px var(--display);letter-spacing:-.04em}
-.spec-desc,.endpoint-desc{margin-top:7px}
+.spec-term{display:block;font:750 18px var(--display);letter-spacing:-.03em}
+.spec-list{counter-reset:step}
+.spec-term:before{counter-increment:step;content:counter(step);display:inline-grid;place-items:center;width:22px;height:22px;margin-right:8px;border-radius:50%;background:var(--soft);color:var(--link);font:800 12px var(--mono);vertical-align:2px}
+.spec-desc{margin-top:6px;font-size:14px}
+.endpoint-desc{margin-top:7px}
 .setup-section{scroll-margin-top:24px}
 .lead-spaced{margin-bottom:18px}
 .endpoint+.endpoint{margin-top:10px}
@@ -95,6 +119,8 @@ code{font-size:.93em}
 @media(max-width:960px){
   .hero-split{grid-template-columns:100%;gap:30px;margin-top:0}
   .spec-list{grid-template-columns:1fr 1fr}
+  .path-list{grid-template-columns:1fr 1fr}
+  .path-wide{grid-column:1/-1}
   .spec-list li:nth-child(3){border-left:0}
   .spec-list li:nth-child(n+3){border-top:1px solid var(--stroke)}
 }
@@ -105,7 +131,8 @@ code{font-size:.93em}
   .viewer-stage{border-radius:14px}
   .viewer-stage iframe{height:74dvh}
   .terminal,.prompt-panel,.card{padding:18px}
-  .spec-list{display:block}
+  .spec-list,.path-list{display:block}
+  .path+.path{margin-top:10px}
   .spec-list li+li{border-left:0;border-top:1px solid var(--stroke)}
   .hero-actions .btn,.demo-controls .btn{flex:auto}
   .topbar-logout{padding-inline:10px;font-size:12px}

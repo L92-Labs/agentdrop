@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { api, fakeAccessJwt } from "../helpers";
 import { pageDashboard, pageExpired, pageLinkApprove, pageLinkSuccess, pagePasswordGate, pageVerify, pageViewer } from "../../src/lib/ui";
+import { pageDevices } from "../../src/lib/ui-devices";
 import { language } from "../../src/lib/landing";
 
 describe("interface language", () => {
@@ -29,7 +30,7 @@ describe("interface language", () => {
     const accessJwt = await fakeAccessJwt();
     const headers = { Cookie: "agentdrop_lang=zh-TW" };
     for (const [url, text] of [
-      ["/dashboard", "尚未連結任何裝置"], ["/dashboard/settings", "標籤與生命週期"],
+      ["/dashboard/devices", "尚未連結任何裝置"], ["/dashboard", "已連結的裝置"], ["/dashboard/settings", "標籤與生命週期"],
       ["/dashboard/settings?tab=users", "編輯配額： test@example.com"],
     ]) {
       const html = await (await api(url, { accessJwt, headers })).text();
@@ -55,9 +56,10 @@ describe("interface language", () => {
     expect(viewer).toContain("<p>Show full title</p>");
     expect(viewer).toContain('id="file-title">Delete</h1>');
     expect(viewer).toContain("Télécharger");
-    const dashboard = pageDashboard("a@example.org", [{ id:"d", label:"Open" }], [artifact], undefined, { lang });
-    for (const text of ["project=Home", "Open.md", "Renouveler le lien", "Expire dans 1 jour", "Révoquer Open", "Nouveau lien copié"])
+    const dashboard = pageDashboard("a@example.org", 1, [artifact], undefined, { lang });
+    for (const text of ["project=Home", "Open.md", "Renouveler le lien", "Expire dans 1 jour", "Nouveau lien copié"])
       expect(dashboard).toContain(text);
+    expect(pageDevices("a@example.org", [{ id:"d", label:"Open" }], { lang })).toContain("Révoquer Open");
     expect(pagePasswordGate({ id:"a", title:"Test", error:"Wrong password.", lang })).toContain("Mot de passe incorrect.");
     expect(pageLinkApprove("CODE", "a@example.org", "Open", lang)).toContain("Associer cet appareil");
     expect(pageLinkSuccess(lang)).toContain("Appareil associé");

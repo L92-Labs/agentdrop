@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+- Copy the agent setup prompt directly from Home or expand it to read the instructions.
+- View and revoke linked devices on a separate page. Open it from Workspace or the device count in Artifacts.
+
 - Switch the entire web interface between English, French and Traditional Chinese from any page. The choice persists across visits.
 - The setup prompts and agent skill describe tag discovery, uploads and link handoff with expiry.
 

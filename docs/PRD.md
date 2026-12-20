@@ -8,11 +8,11 @@ Private artifact hosting for coding agents: upload screenshots, HTML, video, Mar
 
 ## Navigation
 
-Use one language preference for every human-facing page, including validation, accessibility labels and confirmation messages. Keep user content and protocol fields intact. Keep Home, Artifacts and API in the same positions across public and signed-in pages. Put account and administration actions in Workspace. Support ordinary links with JavaScript disabled.
+Use one language preference for every human-facing page, including validation, accessibility labels and confirmation messages. Keep user content and protocol fields intact. Keep Home, Artifacts and API in the same positions across public and signed-in pages. Put account and administration actions in Workspace. Give linked devices a dedicated page reachable from Workspace and the device count in Artifacts. Support ordinary links with JavaScript disabled.
 
 ## Agent handoff
 
-Home explains the agent-to-human review loop in English, French and Traditional Chinese. An agent discovers relevant tags before sending a file and returns its link and expiry in chat. People filter files by project, type or other dimensions. Administrators can curate tag values and decide whether lifetimes are defaults or hard limits. Existing files retain their original expiry.
+Home explains the agent-to-human review loop in English, French and Traditional Chinese. People can copy the setup prompt directly or expand it to review the instructions. An agent discovers relevant tags before sending a file and returns its link and expiry in chat. People filter files by project, type or other dimensions. Administrators can curate tag values and decide whether lifetimes are defaults or hard limits. Existing files retain their original expiry.
 
 ## Problem
 

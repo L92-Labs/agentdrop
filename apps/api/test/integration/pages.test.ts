@@ -18,6 +18,19 @@ describe("HTML pages", () => {
     expect(await (await api("/?lang=en", { headers })).text()).toContain("Your AI agent");
   });
 
+  it("localizes the skill setup card and pathways on Home", async () => {
+    for (const [lang, copyLabel, more, paths] of [
+      ["en", "Copy skill setup", "Show the full prompt", "Three ways in"],
+      ["fr", "Copier la configuration", "Afficher l’instruction complète", "Trois façons de se connecter"],
+      ["zh-TW", "複製技能設定", "顯示完整提示詞", "三種連接方式"],
+    ]) {
+      const html = await (await api(`/?lang=${lang}`)).text();
+      expect(html).toContain(`>${copyLabel}</button>`);
+      expect(html).toContain(`<summary>${more}</summary>`);
+      expect(html.indexOf('id="setup"')).toBeLessThan(html.indexOf(paths));
+    }
+  });
+
   it("GET / returns landing HTML", async () => {
     const res = await api("/", { headers: { Accept: "text/html" } });
     expect(res.status).toBe(200);

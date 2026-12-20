@@ -37,7 +37,8 @@ export async function signedInMenu(c: Context<AppContext>): Promise<ChromeOption
   };
 }
 
-type Screen = "Settings" | "Users" | "Artifacts" | "Home" | "API";
+type Screen = "Settings" | "Users" | "Artifacts" | "Devices" | "Home" | "API";
+export const devicesPath = "/dashboard/devices";
 
 // Only fixed destinations are eligible. Never speculate on a share, logout,
 // filtered URL or form. Browsers retain control over credential and cache rules.
@@ -97,7 +98,7 @@ export function pageHeader(screen: Screen | undefined, opts: ChromeOptions = {})
     <div class="account-panel">
       <strong>${esc(opts.email)}</strong><small>${tr(opts.admin ? "Administrator" : "Member")}</small>
       ${opts.admin ? link("Settings", settingsPath, true) + link("Users", settingsPath + "?tab=users", true) : ""}
-      <a href="/dashboard#devices">${tr("Linked devices")}</a>
+      <a href="${devicesPath}"${screen === "Devices" ? ' aria-current="page"' : " data-warm"}>${tr("Devices")}</a>
       ${logout}
     </div>
   </details>` : logout || `<a class="workspace-link" href="/dashboard">${t.workspace} ↗</a>`;
@@ -115,7 +116,7 @@ export function pageHeader(screen: Screen | undefined, opts: ChromeOptions = {})
 }
 
 export function workspacePage(opts: ChromeOptions & {
-  title: "Settings" | "Users" | "Artifacts";
+  title: "Settings" | "Users" | "Artifacts" | "Devices";
   email: string;
   admin: boolean;
   description: string;
