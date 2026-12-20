@@ -1,3 +1,4 @@
+import { copy, type Language } from "./landing";
 /** Server-rendered UI (Worker HTML pages). Branding comes from src/brand.ts. */
 
 import type { Config } from "../config";
@@ -37,7 +38,7 @@ export interface PageOpts extends ChromeOptions {
 
 export function page(opts: PageOpts): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${opts.lang ?? "en"}">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -54,8 +55,8 @@ export function page(opts: PageOpts): string {
         ${opts.body}
       </div>
     </main>
-    <footer class="wrap foot"><div>${esc(BRAND.footer)}${
-      BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">source</a>` : ""
+    <footer class="wrap foot"><div>${esc(copy[opts.lang ?? "en"].footer)}${
+      BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">${copy[opts.lang ?? "en"].source}</a>` : ""
     }</div></footer>
   </div>
   ${actionScript}
@@ -126,18 +127,18 @@ export function visibilityBadge(v: string): string {
   return `<span class="badge ${cls}">${esc(v.charAt(0).toUpperCase() + v.slice(1))}</span>`;
 }
 
-export function setupSection(baseUrl: string, enrollmentRequired = false): string {
+export function setupSection(baseUrl: string, enrollmentRequired = false, t: typeof copy[Language] = copy.en): string {
   const prompt = setupPrompt(baseUrl, enrollmentRequired);
   return `
       <section id="setup" class="setup-section">
-        <h2 class="section-title">New machine</h2>
-        <p class="lead lead-spaced">Paste this prompt into Cursor, Claude Code, or any coding agent on a fresh machine — it installs the skill, creates your token, and verifies the setup.</p>
+        <h2 class="section-title">${t.machine}</h2>
+        <p class="lead lead-spaced">${t.install}</p>
         <div class="prompt-panel">
           <textarea id="setup-prompt" class="prompt-source" readonly aria-hidden="true" tabindex="-1">${esc(prompt)}</textarea>
-          <button class="btn btn-primary prompt-copy" type="button" onclick="copyText(document.getElementById('setup-prompt').value, 'Setup prompt copied')">Copy setup prompt</button>
-          <pre class="prompt-text" tabindex="0" role="region" aria-label="Setup prompt">${esc(prompt)}</pre>
+          <button class="btn btn-primary prompt-copy" type="button" onclick="copyText(document.getElementById('setup-prompt').value, '${t.copied}')">${t.copy}</button>
+          <pre class="prompt-text" tabindex="0" role="region" aria-label="${t.prompt}">${esc(prompt)}</pre>
         </div>
-        <p class="meta-links">Skill source: <a href="${esc(baseUrl)}/skill.md">${esc(baseUrl)}/skill.md</a> · optional MCP at <code>${esc(baseUrl)}/mcp</code></p>
+        <p class="meta-links">${t.skill}: <a href="${esc(baseUrl)}/skill.md">${esc(baseUrl)}/skill.md</a> · ${t.mcp} <code>${esc(baseUrl)}/mcp</code></p>
       </section>`;
 }
 
@@ -217,36 +218,36 @@ export function pageDemo(account?: ChromeOptions): string {
   });
 }
 
-export function pageLanding(baseUrl: string, limits: Limits, config?: Config, account?: ChromeOptions): string {
+export function pageLanding(baseUrl: string, limits: Limits, config?: Config, account?: ChromeOptions, lang: Language = "en"): string {
+  const t = copy[lang];
   return page({
-    ...account,
-    title: "home",
+    ...account, lang,
+    title: t.home,
     activeNav: "home",
-    description: "Upload artifacts from agent machines, share unlisted links",
+    description: t.lead,
     body: `
+      <div class="languages" role="group" aria-label="${t.language}">${Object.entries({ en: "English", fr: "Français", "zh-TW": "繁體中文" }).map(([code, label]) => `<a href="/?lang=${code}" lang="${code}"${code === lang ? ' aria-current="true"' : ""}>${label}</a>`).join("")}</div>
       <div class="hero-split">
         <div class="hero-copy">
-          <h1>${esc(BRAND.heroTitle)}${BRAND.heroAccent ? ` <em>${esc(BRAND.heroAccent)}</em>` : ""}</h1>
-          <p class="lead">${esc(BRAND.heroLead)}</p>
-          ${config && !config.visibility.allowed.length ? '<p class="notice">New uploads are paused.</p>' : ""}
+          <h1>${esc(t.title)}${t.accent ? ` <em>${esc(t.accent)}</em>` : ""}</h1>
+          <p class="lead">${esc(t.lead)}</p>
+          ${config && !config.visibility.allowed.length ? `<p class="notice">${t.paused}</p>` : ""}
           <div class="hero-actions">
-            ${account?.email ? '<a class="btn btn-primary" href="/dashboard">Open artifacts →</a>' : '<a class="btn btn-primary" href="#setup">Set up this machine</a>'}
-            <a class="btn btn-ghost" href="/demo">Try the demo</a>
+            ${account?.email ? `<a class="btn btn-primary" href="/dashboard">${t.open} →</a>` : `<a class="btn btn-primary" href="#setup">${t.setup}</a>`}
+            <a class="btn btn-ghost" href="/demo">${t.demo}</a>
           </div>
         </div>
         <div class="hero-aside">${stack}</div>
       </div>
-      <h2 class="section-title">How it works</h2>
-      <ul class="spec-list">
-        <li><span class="spec-term">auth</span><p class="spec-desc">Bearer <code>dev_…</code> per machine via <code>agentdrop init</code>${config?.enrollmentRequired ? " with an enrollment token" : ""}</p></li>
-        <li><span class="spec-term">upload</span><p class="spec-desc"><code>POST /api/v1/artifacts</code> or MCP from your session</p></li>
-        <li><span class="spec-term">links</span><p class="spec-desc"><code>/a/:id</code> viewer · <code>/r/:id/:file</code> original file</p></li>
-        <li><span class="spec-term">retention</span><p class="spec-desc">${limits.retentionDays} days by default · ${config?.accessEnabled ? limits.retentionDaysLinked + " days for linked devices · " : ""}up to ${formatMb(limits.maxFileBytes)} per file</p></li>
-      </ul>
-      ${setupSection(baseUrl, config?.enrollmentRequired)}
-      <h2 class="section-title">Upload a file</h2>
-          <div class="terminal" tabindex="0" role="region" aria-label="Example upload command">
-            <div class="terminal-label">upload</div>
+      <h2 class="section-title">${t.how}</h2>
+      <ol class="spec-list">${t.steps.map(([name, text]) => `<li><span class="spec-term">${name}</span><p class="spec-desc">${text}</p></li>`).join("")}</ol>
+      <div class="storage-note"><strong>${t.storage}</strong>
+        <p>${limits.retentionDays} ${t.days} · ${config?.accessEnabled ? limits.retentionDaysLinked + " " + t.linked + " · " : ""}${limits.maxRetentionDays} ${t.max} · ${formatMb(limits.maxFileBytes)} ${t.per}</p>
+      </div>
+      ${setupSection(baseUrl, config?.enrollmentRequired, t)}
+      <h2 class="section-title">${t.upload}</h2>
+          <div class="terminal" tabindex="0" role="region" aria-label="${t.example}">
+            <div class="terminal-label">HTTP API</div>
             <pre class="code"><span class="prompt">$ </span><span class="cmd">curl -X POST ${esc(baseUrl)}/api/v1/artifacts</span> \\
   -H <span class="cmd">"Authorization: Bearer dev_…"</span> \\
   -F <span class="cmd">"file=@screenshot.png"</span></pre>
@@ -273,6 +274,7 @@ export interface DashboardArtifact {
   sizeLabel?: string;
   sizeBytes?: number;
   createdAt?: number;
+  tags?: string[];
 }
 
 // Reserve in display order using stored bytes, never rounded display labels.
@@ -348,6 +350,7 @@ function artifactCard(a: DashboardArtifact, preview: boolean): string {
       <div class="card-file" title="${esc(a.filename)}">${esc(a.title ? a.filename : a.mime)}</div>
       <div class="artifact-meta">
         ${visibilityBadge(a.visibility)}
+        ${(a.tags ?? []).map(tag => `<a class="badge" href="/dashboard?tag=${encodeURIComponent(tag)}">${esc(tag)}</a>`).join("")}
         ${lock}
         ${a.sizeLabel ? `<span class="artifact-size">${esc(a.sizeLabel)}</span>` : ""}
       </div>
@@ -403,7 +406,7 @@ export function pageDashboard(
   const total = browse?.total ?? artifacts.length;
   const artifactHtml = artifacts.length
     ? `<div class="grid grid-2">${galleryCards(artifacts)}</div>`
-    : browse && (browse.q || browse.visibility !== "all")
+    : browse && (browse.q || browse.tags?.length || browse.visibility !== "all")
       ? `<div class="empty"><p>No matching artifacts. Try another title or filename, or <a href="/dashboard">clear filters</a>.</p></div>`
       : `<div class="empty"><p>Nothing here yet. Try <code>agentdrop upload ./file.png</code>.</p></div>`;
 
@@ -423,7 +426,7 @@ export function pageDashboard(
         <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">Linked devices <span aria-hidden="true">↓</span></a></div></div>
         ${storageHtml}
       </div>
-      ${browse && (total || browse.q || browse.visibility !== "all") ? artifactToolbar(browse) : ""}
+      ${browse && (total || browse.q || browse.tags?.length || browse.visibility !== "all") ? artifactToolbar(browse) : ""}
       ${storage?.max && storage.used >= storage.max ? `<p class="quota-warning" role="status">${storage.used > storage.max ? "Over quota" : "Storage full"}. Remove files or request more storage before uploading. Existing shares still work.</p>` : ""}
       ${artifactHtml}
       ${browse ? artifactPagination(browse) : ""}
@@ -691,7 +694,12 @@ curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
         <p class="endpoint-desc">Issue a new device token. Response includes <code>dev_…</code>.</p>
       </div>
       <div class="endpoint">
+        <span class="endpoint-method">get</span> <span class="endpoint-path">/api/v1/tags</span>
+        <p class="endpoint-desc">Discover key=value suggestions and retention rules with a device token. Use <code>agentdrop tags</code> or MCP <code>list_tags</code>. Only send relevant tags.</p>
+      </div>
+      <div class="endpoint">
         <span class="endpoint-method">post</span> <span class="endpoint-path">/api/v1/artifacts</span>
+        <p class="endpoint-desc">Use <code>tag=project=website</code> and <code>tag=type=report</code> as form fields. Multipart and MCP accept a <code>tags</code> array.</p>
         <p class="endpoint-desc">Multipart upload. Requires <code>Authorization: Bearer dev_…</code>.</p>
       </div>
       <div class="endpoint">

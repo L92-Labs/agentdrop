@@ -21,6 +21,17 @@ async function mcpCall(
 }
 
 describe("MCP errors and list", () => {
+  it("discovers tags from MCP byte uploads and includes them in local commands", async () => {
+    const { token } = await initDevice();
+    const tags = ["project=sample"];
+    const uploaded = await mcpCall(token, "upload_artifact", { filename: "a.txt", mime: "text/plain", content_base64: btoa("hello"), tags });
+    expect(await uploaded.text()).toContain("art_");
+    expect(await (await mcpCall(token, "list_tags")).text()).toContain("project=sample");
+    const command = await (await mcpCall(token, "upload_artifact", { path: "a.txt", tags, expires: "24h" })).text();
+    expect(command).toContain("tag=project=sample");
+    expect(command).toContain("expires=1d");
+  });
+
   it("list_artifacts returns device uploads", async () => {
     const { token } = await initDevice();
     await uploadArtifact(token, { filename: "listed.png" });

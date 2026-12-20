@@ -1,3 +1,4 @@
+import { parseRules } from "../lib/tags";
 import { Hono } from "hono";
 import { accessLogoutUrl } from "../lib/access";
 import type { AppContext } from "../middleware";
@@ -114,6 +115,9 @@ settingsRoutes.post(path, async (c) => {
     if (value !== 0 || kind !== "quota") requested[key] = value;
   }
   const effective = restrictSettings(base, requested);
+  const tags = parseRules(form, effective.limits.maxRetentionDays);
+  if (!tags) return invalid("Use one unique key=value per line, optionally followed by a lifetime from 1h to the maximum. Up to 200 lines.", "tagRules");
+  requested.tagPolicy = tags;
   if ((allowed.length && !allowed.includes(defaultVisibility)) ||
       effective.visibility.allowed.length !== new Set(allowed).size ||
       (allowed.length && effective.visibility.defaultVisibility !== defaultVisibility)) {

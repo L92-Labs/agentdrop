@@ -16,6 +16,11 @@ code,pre,.endpoint-path,.endpoint-method,.code-display,.error-code{font-family:v
 code{font-size:.93em}
 .meta-note,.meta-links{margin-top:16px;font-size:14px}
 .meta-links a,.md-body a{color:var(--link)}
+.languages{display:flex;justify-content:flex-end;gap:14px;flex-wrap:wrap;font-size:14px}
+.languages a{padding-block:8px;text-decoration:none;color:var(--quiet)}
+.languages a[aria-current],.languages a:hover{color:var(--link);text-decoration:underline}
+.storage-note{background:var(--soft);padding:18px 22px;border-radius:14px;margin-top:16px}
+.storage-note p{margin-top:4px}
 .hero-split{display:grid;grid-template-columns:1.1fr 1fr;gap:5%;align-items:center;margin:22px 0 54px}
 .hero-copy h1{display:block;font-size:clamp(42px,5.5vw,78px);text-wrap:balance}
 .hero-aside{min-width:0;text-align:center;background:radial-gradient(#2758ef23 1px,transparent 1px) center/16px 16px}

@@ -6,6 +6,21 @@ also renders a short version of this page at `/api`. The agent-facing skill at
 
 Home, Artifacts and API link to `/`, `/dashboard` and `/api`. The Workspace menu includes linked devices, available sign-out controls and administrator links.
 
+Home uses the browser’s preferred language. Use `/?lang=en`, `/?lang=fr` or `/?lang=zh-TW` to override it for a visit.
+
+### Tag discovery and lifetimes
+
+Run `agentdrop tags`, call MCP `list_tags` or request `GET /api/v1/tags` with a device token. The response contains `tags`, `approved_only`, `hard_limit` and `rules`. Administrator suggestions are visible to every device. Open mode also suggests up to 500 distinct tags from the owner's active artifacts. Linked devices share their account's suggestions. Unlinked devices see only their own history and administrator suggestions.
+
+```sh
+agentdrop tags
+agentdrop upload report.pdf --tag project=website --tag type=report
+```
+
+Use repeated `tag` form fields for direct uploads, or `"tags":["project=website","type=report"]` for multipart initiation and MCP. Up to 12 unique keys per file. Keys begin with an ASCII letter and allow ASCII letters, digits, underscores and hyphens up to 32 characters. Keys normalize to lowercase. Values are case-sensitive, begin with a letter or number, and support Unicode letters, marks, digits, dots, underscores and hyphens up to 64 characters. Invalid input returns `invalid_tags`. Device artifact listings include tags. Shared viewer pages omit tags. Repeat `tag` in dashboard queries to require all selected tags.
+
+Settings accepts up to 200 lines such as `project=website` and `type=report 7d`. No lifetime means a suggestion only. The shortest matching lifetime wins. Linked devices may override a default within instance limits. Unlinked uploads cannot use tags to gain time. In hard-limit mode, longer uploads are capped and later extensions beyond the stored deadline return `retention_limit`. Rules affect new uploads. The approved-only setting restricts supplied values but does not require tags. Neither option is enabled by default.
+
 Long viewer titles expand in place. The viewer and other HTML pages use the same local fonts and controls as the dashboard. Raw files and sandboxed HTML renders retain their original content.
 
 The [self-hosting guide](SELF_HOSTING.md#run-with-docker-optional) describes running the API on Docker or directly with Node.js 24.
@@ -59,6 +74,7 @@ Fields for `POST /api/v1/artifacts`:
 | `visibility` | no | `public` (default, or the instance's `DEFAULT_VISIBILITY`), `secret` or `private`, see below |
 | `password` | no | Viewers must enter this password |
 | `expires` | no | Linked devices only. For example `24h`, `7d`, up to `MAX_RETENTION_DAYS` |
+| `tag` | no | Repeat with one key=value per dimension, such as `project=website` |
 | `retention_days` | no | Linked devices only. Expiry as a number of days |
 
 Visibility:

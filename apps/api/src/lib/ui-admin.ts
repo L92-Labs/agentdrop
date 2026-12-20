@@ -69,6 +69,15 @@ export function settingsForm(config: Config, base: Config, used: number) {
     ${visibilityTable(config, base)}
     ${group("Storage and files", "Set size and count limits for active artifacts. Zero restores the storage or count limit from the environment.", inputs.slice(0,4))}
     ${group("Retention", "Set how long new uploads stay available. Existing expiry dates stay unchanged.", inputs.slice(4,7))}
+    <section class="frame"><div class="card"><h2>Tags and lifecycle</h2>
+      <p>One key=value per line. Add an optional lifetime, such as 24h or 30d. The shortest match wins for new files. These suggestions are visible to all devices.</p>
+      <label class="tag-setting">Suggested tags and lifetimes
+        <textarea class="input" name="tagRules" rows="5" spellcheck="false" placeholder="project=website&#10;type=screenshot 7d&#10;stage=release 30d">${esc(Object.entries(config.tagPolicy?.rules ?? {}).map(([tag, ttl]) => (tag+" "+ttl).trim()).join("\n"))}</textarea></label>
+      <label class="tag-setting"><input type="checkbox" name="approvedOnly" ${config.tagPolicy?.approvedOnly ? "checked" : ""}> Only allow listed tags</label>
+      <p>Off by default. Agents can reuse tags or create missing ones.</p>
+      <label class="tag-setting"><input type="checkbox" name="hardLimit" ${config.tagPolicy?.hardLimit ? "checked" : ""}> Enforce lifetimes as maximums</label>
+      <p>Otherwise linked devices can shorten or extend the default within instance limits. Untagged files keep the usual lifetime.</p>
+    </div></section>
     ${group("Upload limits", "Zero blocks new or verified devices. Linked device overrides take precedence.", inputs.slice(7))}
     <div class="row bottom"><button name="reset" value="true" formnovalidate>${icon("reset")}Reset to environment</button>${saveButton}</div>
     </form>
@@ -155,7 +164,7 @@ export function adminControls(nonce: string) {
             return;
           }
           const input = form.elements.namedItem(result.field);
-          if (input instanceof HTMLInputElement) {
+          if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
             input.setAttribute('aria-invalid', 'true');
             input.setAttribute('aria-errormessage', error.id);
           }

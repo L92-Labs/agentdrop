@@ -102,6 +102,7 @@ export const actionScript = `<div class="toast" id="toast" role="status" aria-li
         const messages = {
           access_required: login, not_found: 'This item is no longer available. Refresh the list.',
           not_secret: 'This link is no longer secret. Refresh the list.',
+          retention_limit: 'This file has a maximum lifetime set by its tags. Choose a shorter expiry.',
           invalid_expires: 'Choose a lifetime within the instance limit.'
         };
         return failure(messages[result.error] || 'Could not save this change. Reload and try again.');

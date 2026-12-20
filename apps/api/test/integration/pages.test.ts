@@ -9,6 +9,15 @@ describe("HTML pages", () => {
     expect(await (await api("/dashboard/settings")).text()).toBe("Forbidden");
   });
 
+  it("uses browser language on Home and allows explicit overrides", async () => {
+    const headers = { "Accept-Language": "fr-FR, en;q=0.8" };
+    const fr = await api("/", { headers });
+    expect(fr.headers.get("vary")).toContain("Accept-Language");
+    expect(await fr.text()).toContain("L’IA envoie.");
+    expect(await (await api("/?lang=zh-TW", { headers })).text()).toContain("你來驗收。");
+    expect(await (await api("/?lang=en", { headers })).text()).toContain("Your AI agent");
+  });
+
   it("GET / returns landing HTML", async () => {
     const res = await api("/", { headers: { Accept: "text/html" } });
     expect(res.status).toBe(200);

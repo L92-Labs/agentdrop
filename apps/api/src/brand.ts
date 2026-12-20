@@ -18,7 +18,7 @@ export const BRAND = {
   heroTitle: "Drop a file.",
   heroAccent: "Share a link.",
   heroLead:
-    "Share screenshots, reports and demos from your coding agent with anyone who has a browser.",
+    "Your AI agent uploads screenshots, reports or demos through the CLI, API or MCP. It sends you a link in chat. Open it in your browser and tell the agent what to change.",
   /** Same-origin stylesheet with bundled fonts. Empty uses system fallbacks. */
   fontsUrl: "/assets/workspace-fonts-v1.css",
   fonts: {

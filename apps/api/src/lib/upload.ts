@@ -143,6 +143,8 @@ export async function assertUploadAllowed(
 }
 
 export type ArtifactInsert = {
+  tags?: string[];
+  retentionCap?: number | null;
   id: string;
   deviceId: string;
   accountId: string | null;
@@ -160,8 +162,8 @@ export type ArtifactInsert = {
 export async function insertArtifact(db: SqlDatabase, row: ArtifactInsert): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO artifacts (id, device_id, account_id, title, filename, mime, size_bytes, r2_key, visibility, share_token, expires_at, created_at, password_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO artifacts (id, device_id, account_id, title, filename, mime, size_bytes, r2_key, visibility, share_token, expires_at, created_at, password_hash, tags, retention_deadline)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       row.id,
@@ -177,6 +179,8 @@ export async function insertArtifact(db: SqlDatabase, row: ArtifactInsert): Prom
       row.expiresAt,
       Date.now(),
       row.passwordHash,
+      JSON.stringify(row.tags ?? []),
+      row.retentionCap ? Date.now() + row.retentionCap * 86_400_000 : null,
     )
     .run();
 }
@@ -225,14 +229,16 @@ export function deviceRetentionDays(
   limits: Limits,
   expiresRaw?: string | null,
   retentionDaysRaw?: string | number | null,
+  metadata?: { days: number | null; cap: number | null },
 ): number {
-  return resolveRetentionDays({
+  const days = resolveRetentionDays({
     claimed: Boolean(device.account_id),
-    defaultDays: device.account_id ? limits.retentionDaysLinked : limits.retentionDays,
+    defaultDays: device.account_id ? (metadata?.days ?? limits.retentionDaysLinked) : Math.min(limits.retentionDays, metadata?.days ?? Infinity),
     maxDays: limits.maxRetentionDays,
     expiresRaw,
     retentionDaysRaw,
   });
+  return Math.min(days, metadata?.cap ?? Infinity);
 }
 
 export { expiresAt, consumeRateLimit, UPLOAD };

@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+- Home explains file handoff from AI agents in English, French and Traditional Chinese, with the configured storage lifetimes.
+- Discover and attach key=value tags via CLI, API and MCP. Filter artifacts by multiple tags. Administrators can control new values and set default or maximum lifetimes. Apply migration 0010 before deployment.
+
 - New blue file-stack design and shared navigation. Workspace groups devices, administration and logout. Supported browsers can preload likely destinations, and dashboard reads now run concurrently.
 
 ### Added

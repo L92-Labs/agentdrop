@@ -17,6 +17,7 @@ describe("multipart uploads", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         filename: "chunk.bin",
+        tags: ["type=binary"],
         mime: "application/octet-stream",
         size_bytes: payload.byteLength,
       }),
@@ -43,6 +44,7 @@ describe("multipart uploads", () => {
     expect(done.status).toBe(200);
     const json = (await done.json()) as { id: string; raw_url: string; size_bytes: number };
     expect(json.id).toBe(upload_id);
+    expect(await (await api("/api/v1/tags", { token })).text()).toContain("type=binary");
     expect(json.size_bytes).toBe(payload.byteLength);
 
     const raw = await api(new URL(json.raw_url).pathname);

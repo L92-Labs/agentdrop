@@ -144,6 +144,17 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .stat-row>div+div{border-left:1px solid var(--stroke)}
 .stat-value{font:760 30px/1.1 var(--display);letter-spacing:-.03em}
 .stat-label{font-size:14px;color:var(--quiet);margin-top:5px}
+.artifact-summary{flex-wrap:wrap;overflow-wrap:anywhere}
+.tag-picker{position:relative}
+.tag-picker summary{border:1px solid var(--field-edge);background:white;min-height:46px}
+.tag-picker fieldset{margin:0;position:absolute;right:0;top:100%;z-index:3;background:white;box-shadow:0 8px 30px #10204422;border-radius:12px;border:1px solid var(--stroke);width:min(305px,88vw);max-height:40dvh;overflow:auto;padding:12px;min-width:0}
+.tag-picker legend{float:left;width:100%;font-size:13px;color:var(--quiet)}
+.tag-picker label{display:block;clear:both;padding:9px 0;overflow-wrap:anywhere;cursor:pointer}
+@media(max-width:760px){.tag-picker{width:100%}.tag-picker summary{width:100%}.tag-picker fieldset{position:static;width:100%}}
+.tag-setting{display:block;margin-top:18px;font-weight:700}
+.tag-setting textarea{display:block;resize:vertical;font:16px/1.5 var(--mono);padding:12px;margin-top:6px}
+.tag-setting input{accent-color:var(--blue);width:18px;height:18px;vertical-align:middle}
+.artifact-meta a{overflow-wrap:anywhere;min-width:0;color:var(--link)}
 .artifact-filters .input{max-width:none}
 .artifact-summary a,.tool>a,.stat-label a{display:inline-flex;align-items:center;min-height:24px}
 .artifact-summary{display:flex;gap:1rem;font-size:14px;color:var(--quiet);margin-bottom:16px}
