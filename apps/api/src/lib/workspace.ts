@@ -13,6 +13,17 @@ const brand = BRAND.name === "agentdrop" ? "Agentdrop" : esc(BRAND.name);
 export const fontLink = BRAND.fontsUrl ? `<link rel="stylesheet" href="${esc(BRAND.fontsUrl)}">` : "";
 export const settingsPath = "/dashboard/settings";
 
+export function pageFooter(lang: Language = "en") {
+  const source = BRAND.sourceUrl;
+  const label = /^https:\/\/github\.com\//i.test(source) ? "GitHub" : copy[lang].source;
+  return `<footer class="wrap foot">
+    <b>${esc(BRAND.footer) || brand}</b>
+    <a href="/api">API</a>
+    <a href="/skill.md">${copy[lang].skill}</a>
+    ${source ? `<a href="${esc(source)}" rel="noopener">${label}</a>` : ""}
+  </footer>`;
+}
+
 export function initials(email: string) {
   const name = email.split("@")[0];
   return esc(name.split(/[._ -]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase());
@@ -138,6 +149,6 @@ ${pageHeader(opts.title, opts)}
   <div class="intro"><div><h1>${tr(opts.title)}</h1><p>${tr(opts.description)}</p></div>${opts.action ?? ""}</div>
   ${opts.body}
 </main>
-<footer class="wrap foot row"><a href="/api">${tr("API documentation")}</a><b>${brand}</b></footer>
+${pageFooter(opts.lang)}
 ${opts.script}</body></html>`;
 }

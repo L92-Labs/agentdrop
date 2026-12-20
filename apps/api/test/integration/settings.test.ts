@@ -1,5 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { api } from "../helpers";
 import worker from "../../src/index";
 import { loadConfig } from "../../src/config";
 import { readSettings, restrictSettings } from "../../src/lib/instance-settings";
@@ -40,7 +41,7 @@ describe("deployment settings", () => {
 
   it("persists narrower settings and can reset them", async () => {
     const input = new URLSearchParams({
-      allowed: "secret", defaultVisibility: "secret", maxArtifacts: "5",
+      allowed: "secret", defaultVisibility: "secret", maxArtifacts: "5", maxFileBytes: "12",
       retentionDays: "1", retentionDaysLinked: "2", maxRetentionDays: "10",
     });
     expect((await post(input, "http://other.test")).status).toBe(403);
@@ -48,6 +49,14 @@ describe("deployment settings", () => {
     const effective = restrictSettings(loadConfig(env), await readSettings(env.DB));
     expect(effective.visibility).toEqual({ allowed: ["secret"], defaultVisibility: "secret" });
     expect(effective.limits).toMatchObject({ maxArtifacts: 5, retentionDays: 1, retentionDaysLinked: 2, maxRetentionDays: 10 });
+    for (const [lang, labels] of [
+      ["en", ["12 MB per file", "1 day by default", "2 days when linked", "Up to 10 days"]],
+      ["fr", ["12 Mo par fichier", "1 jour par défaut", "2 jours si associé", "Jusqu’à 10 jours"]],
+      ["zh-TW", ["每個檔案 12 MB", "預設 1 天", "已連結裝置 2 天", "最長 10 天"]],
+    ] as const) {
+      const home = await (await api(`/?lang=${lang}`)).text();
+      for (const label of labels) expect(home).toContain(`<li>${label}</li>`);
+    }
     const page = await request({ headers: assertion });
     expect(page.headers.get("Cache-Control")).toContain("no-store");
     expect(await page.text()).toContain("Artifact settings");

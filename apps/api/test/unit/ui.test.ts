@@ -62,7 +62,7 @@ describe("ui", () => {
     expect(hero).toMatch(/<details class="prompt-details">\s*<summary>Show the full prompt<\/summary>\s*<pre class="prompt-text"/);
     for (const text of ["http://localhost/api/v1/artifacts", 'href="http://localhost/skill.md"', "http://localhost/mcp"])
       expect(html.slice(html.indexOf("Three ways in"))).toContain(text);
-    expect(html).toMatch(/<ul class="limit-list">(<li>[^<]+<\/li>){3}<\/ul>/);
+    expect(html).toMatch(/<ul class="limit-list" aria-label="Upload limits">(<li>[^<]+<\/li>){3}<\/ul>/);
     expect(html).not.toContain('class="hero-aside"');
   });
 
@@ -412,9 +412,18 @@ describe("ui", () => {
     expect(html).not.toContain("?s=sec_abc/render");
   });
 
-  it("footer links to the source repository", () => {
-    expect(pageLanding("http://localhost", DEFAULT_LIMITS)).toContain(
-      'href="https://github.com/L92-Labs/agentdrop" rel="noopener">source</a>',
-    );
+  it("shares compact footer links across public and workspace pages", () => {
+    for (const [lang, label] of [["en", "Skill"], ["fr", "Compétence"], ["zh-TW", "技能"]] as const) {
+      const home = pageLanding("http://localhost", DEFAULT_LIMITS, undefined, undefined, lang);
+      const devices = pageDevices("user@example.test", [], { lang });
+      const footer = home.slice(home.indexOf("<footer"), home.indexOf("</footer>"));
+      expect(devices).toContain(footer);
+      expect(footer).toContain("<b>Agentdrop</b>");
+      expect(footer).toContain('href="/api">API</a>');
+      expect(footer).toContain(`href="/skill.md">${label}</a>`);
+      expect(footer).toContain('href="https://github.com/L92-Labs/agentdrop" rel="noopener">GitHub</a>');
+      expect(home).toContain('popovertarget="expiry-note"');
+      expect(home).toContain('id="expiry-note" popover');
+    }
   });
 });
