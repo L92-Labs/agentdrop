@@ -8,7 +8,7 @@ Private artifact hosting for coding agents: upload screenshots, HTML, video, Mar
 
 ## Navigation
 
-Keep Home, Artifacts and API in the same positions across public and signed-in pages. Put account and administration actions in Workspace. Support ordinary links with JavaScript disabled.
+Use one language preference for every human-facing page, including validation, accessibility labels and confirmation messages. Keep user content and protocol fields intact. Keep Home, Artifacts and API in the same positions across public and signed-in pages. Put account and administration actions in Workspace. Support ordinary links with JavaScript disabled.
 
 ## Agent handoff
 

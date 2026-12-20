@@ -1,3 +1,4 @@
+import { languageFor } from "../lib/i18n";
 import { Hono } from "hono";
 import { formError, pageVerify } from "../lib/ui";
 import { verifyTurnstile } from "../lib/turnstile-core";
@@ -22,7 +23,7 @@ verifyRoutes.get("/verify/:deviceId", async (c) => {
     .first();
   if (!device) return formError(c, "Unknown device", 404);
 
-  return c.html(pageVerify(c.env.TURNSTILE_SITE_KEY ?? "", `/verify/${deviceId}`));
+  return c.html(pageVerify(c.env.TURNSTILE_SITE_KEY ?? "", `/verify/${deviceId}`, languageFor(c)));
 });
 
 verifyRoutes.post("/verify/:deviceId", async (c) => {

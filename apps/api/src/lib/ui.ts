@@ -1,3 +1,4 @@
+import { languageFor, translator, sizeLabel } from "./i18n";
 import { copy, type Language } from "./landing";
 /** Server-rendered UI (Worker HTML pages). Branding comes from src/brand.ts. */
 
@@ -42,7 +43,7 @@ export function page(opts: PageOpts): string {
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-  <meta name="description" content="${esc(opts.description ?? BRAND.description)}"/>
+  <meta name="description" content="${esc(opts.description ?? (opts.lang && opts.lang !== "en" ? copy[opts.lang].lead : BRAND.description))}"/>
   <title>${esc(opts.title)} · ${esc(BRAND.name)}</title>
   ${fontLink}
   <style>${sharedStyles()}</style>
@@ -59,7 +60,7 @@ export function page(opts: PageOpts): string {
       BRAND.sourceUrl ? ` · <a class="footer-link" href="${esc(BRAND.sourceUrl)}" rel="noopener">${copy[opts.lang ?? "en"].source}</a>` : ""
     }</div></footer>
   </div>
-  ${actionScript}
+  ${actionScript(opts.lang)}
 </body>
 </html>`;
 }
@@ -121,14 +122,15 @@ export function htmlRenderUrl(viewUrl: string): string {
   }
 }
 
-export function visibilityBadge(v: string): string {
+export function visibilityBadge(v: string, lang: Language = "en"): string {
   const cls =
     v === "private" ? "badge-private" : v === "secret" ? "badge-private" : "badge-public";
-  return `<span class="badge ${cls}">${esc(v.charAt(0).toUpperCase() + v.slice(1))}</span>`;
+  return `<span class="badge ${cls}">${esc(translator(lang)(v.charAt(0).toUpperCase() + v.slice(1)))}</span>`;
 }
 
-export function setupSection(baseUrl: string, enrollmentRequired = false, t: typeof copy[Language] = copy.en): string {
-  const prompt = setupPrompt(baseUrl, enrollmentRequired);
+export function setupSection(baseUrl: string, enrollmentRequired = false, lang: Language = "en"): string {
+  const t = copy[lang];
+  const prompt = setupPrompt(baseUrl, enrollmentRequired, lang);
   return `
       <section id="setup" class="setup-section">
         <h2 class="section-title">${t.machine}</h2>
@@ -142,34 +144,35 @@ export function setupSection(baseUrl: string, enrollmentRequired = false, t: typ
       </section>`;
 }
 
-export function pageDemo(account?: ChromeOptions): string {
+export function pageDemo(account?: ChromeOptions, lang: Language = "en"): string {
+  const tr = translator(lang);
   const sample = renderMarkdown([
-    "## Release notes",
+    "## " + tr("Release notes"),
     "",
-    "The export is ready for review.",
+    tr("The export is ready for review."),
     "",
-    "- Added a CSV export to the activity report.",
-    "- Confirmed that column names match the report.",
+    "- " + tr("Added a CSV export to the activity report."),
+    "- " + tr("Confirmed that column names match the report."),
   ].join("\n"));
 
   return page({
-    ...account,
-    title: "Sample share",
+    ...account, lang,
+    title: tr("Sample share"),
     body: `
-      <h1>Sample share</h1>
-      <p class="lead">Preview a sample file and see what viewers see when a share expires. This demo runs in your browser.</p>
+      <h1>${tr("Sample share")}</h1>
+      <p class="lead">${tr("Preview a sample file and see what viewers see when a share expires. This demo runs in your browser.")}</p>
       <div class="card stack-top">
-        <p>Sample file <strong>release-notes.md</strong></p>
+        <p>${tr("Sample file")} <strong>release-notes.md</strong></p>
         <div class="demo-controls">
-          <label for="demo-expiry">Expires after</label>
+          <label for="demo-expiry">${tr("Expires after")}</label>
           <select id="demo-expiry">
-            <option>1 hour</option>
-            <option selected>24 hours</option>
-            <option>7 days</option>
+            <option>${tr("1 hour")}</option>
+            <option selected>${tr("24 hours")}</option>
+            <option>${tr("7 days")}</option>
           </select>
-          <button class="btn btn-primary" id="demo-open" type="button" disabled>Preview share</button>
+          <button class="btn btn-primary" id="demo-open" type="button" disabled>${tr("Preview share")}</button>
         </div>
-        <noscript><p class="meta-note">Enable JavaScript to use the demo.</p></noscript>
+        <noscript><p class="meta-note">${tr("Enable JavaScript to use the demo.")}</p></noscript>
       </div>
 
       <section class="demo-result stack-top" id="demo-preview" aria-labelledby="demo-filename" hidden>
@@ -182,15 +185,15 @@ export function pageDemo(account?: ChromeOptions): string {
             </div>
           </div>
           <div class="viewer-actions">
-            <button class="btn btn-ghost" id="demo-expire" type="button">Simulate expiry</button>
+            <button class="btn btn-ghost" id="demo-expire" type="button">${tr("Simulate expiry")}</button>
           </div>
         </div>
         <div class="viewer-stage viewer-stage-doc">${sample}</div>
       </section>
 
       <section class="card demo-result stack-top" id="demo-expired" aria-labelledby="demo-expired-title" hidden>
-        <h2 id="demo-expired-title" tabindex="-1">Link expired</h2>
-        <p class="meta-note">The sample file is no longer available in this preview.</p>
+        <h2 id="demo-expired-title" tabindex="-1">${tr("Link expired")}</h2>
+        <p class="meta-note">${tr("The sample file is no longer available in this preview.")}</p>
       </section>
 
       <script>
@@ -201,7 +204,7 @@ export function pageDemo(account?: ChromeOptions): string {
           const expired = document.getElementById('demo-expired');
           const label = document.getElementById('demo-expiry-label');
           open.addEventListener('click', () => {
-            label.textContent = 'Expires in ' + expiry.value;
+            label.textContent = ${JSON.stringify(tr("Expires in "))} + expiry.value;
             expired.hidden = true;
             preview.hidden = false;
             document.getElementById('demo-filename').focus();
@@ -226,7 +229,7 @@ export function pageLanding(baseUrl: string, limits: Limits, config?: Config, ac
     activeNav: "home",
     description: t.lead,
     body: `
-      <div class="languages" role="group" aria-label="${t.language}">${Object.entries({ en: "English", fr: "Français", "zh-TW": "繁體中文" }).map(([code, label]) => `<a href="/?lang=${code}" lang="${code}"${code === lang ? ' aria-current="true"' : ""}>${label}</a>`).join("")}</div>
+      <noscript><p><a lang="en" href="/?lang=en">English</a> · <a lang="fr" href="/?lang=fr">Français</a> · <a lang="zh-TW" href="/?lang=zh-TW">繁體中文</a></p></noscript>
       <div class="hero-split">
         <div class="hero-copy">
           <h1>${esc(t.title)}${t.accent ? ` <em>${esc(t.accent)}</em>` : ""}</h1>
@@ -242,9 +245,9 @@ export function pageLanding(baseUrl: string, limits: Limits, config?: Config, ac
       <h2 class="section-title">${t.how}</h2>
       <ol class="spec-list">${t.steps.map(([name, text]) => `<li><span class="spec-term">${name}</span><p class="spec-desc">${text}</p></li>`).join("")}</ol>
       <div class="storage-note"><strong>${t.storage}</strong>
-        <p>${limits.retentionDays} ${t.days} · ${config?.accessEnabled ? limits.retentionDaysLinked + " " + t.linked + " · " : ""}${limits.maxRetentionDays} ${t.max} · ${formatMb(limits.maxFileBytes)} ${t.per}</p>
+        <p>${limits.retentionDays} ${t.days} · ${config?.accessEnabled ? limits.retentionDaysLinked + " " + t.linked + " · " : ""}${limits.maxRetentionDays} ${t.max} · ${sizeLabel(formatMb(limits.maxFileBytes), lang)} ${t.per}</p>
       </div>
-      ${setupSection(baseUrl, config?.enrollmentRequired, t)}
+      ${setupSection(baseUrl, config?.enrollmentRequired, lang)}
       <h2 class="section-title">${t.upload}</h2>
           <div class="terminal" tabindex="0" role="region" aria-label="${t.example}">
             <div class="terminal-label">HTTP API</div>
@@ -278,14 +281,14 @@ export interface DashboardArtifact {
 }
 
 // Reserve in display order using stored bytes, never rounded display labels.
-function galleryCards(artifacts: DashboardArtifact[]) {
+function galleryCards(artifacts: DashboardArtifact[], lang: Language) {
   let remaining = 3_000_000;
   return artifacts.map(a => {
     const bytes = a.sizeBytes ?? 0;
     const preview = mimeKind(a.mime) === "image" && !a.password_protected &&
       bytes > 0 && bytes <= 1_500_000 && bytes <= remaining;
     if (preview) remaining -= bytes;
-    return artifactCard(a, preview);
+    return artifactCard(a, preview, lang);
   }).join("");
 }
 
@@ -321,25 +324,38 @@ function thumbnail(a: DashboardArtifact, preview: boolean): string {
   return `<div class="pattern"></div>${tag}`;
 }
 
-function artifactCard(a: DashboardArtifact, preview: boolean): string {
+function expiryLabel(date: string, lang: Language) {
+  const ms = Date.parse(date);
+  if (!Number.isFinite(ms)) return translator(lang)("Expires") + " " + date.slice(0, 10);
+  const delta = ms - Date.now();
+  if (lang === "en") return `Expires ${formatExpiresIn(ms)}`;
+  const zh = lang === "zh-TW";
+  if (delta <= 0) return zh ? "已到期" : "Expiré";
+  if (delta < 3600000) return zh ? "不到 1 小時後到期" : "Expire dans moins d’une heure";
+  const hours = delta < 86400000;
+  const count = Math.round(delta / (hours ? 3600000 : 86400000));
+  if (zh) return `${count} ${hours ? "小時" : "天"}後到期`;
+  return `Expire dans ${count} ${hours ? "heure" : "jour"}${count > 1 ? "s" : ""}`;
+}
+
+function artifactCard(a: DashboardArtifact, preview: boolean, lang: Language): string {
+  const tr = translator(lang);
   const expMs = Date.parse(a.expires_at);
-  const expLabel = Number.isFinite(expMs)
-    ? `Expires ${formatExpiresIn(expMs)}`
-    : `exp ${a.expires_at.slice(0, 10)}`;
+  const expLabel = expiryLabel(a.expires_at, lang);
   const remaining = expMs - Date.now();
   const lifetime = expMs - (a.createdAt ?? Date.now());
   const fraction = Number.isFinite(remaining) && lifetime > 0 ? Math.max(0, Math.min(1, remaining / lifetime)) : 0;
   const lock = a.password_protected
-    ? `<span class="badge badge-private">Password</span>`
+    ? `<span class="badge badge-private">${tr("Password")}</span>`
     : "";
   const panelId = `manage-${a.id}`;
   const shareGroup =
     a.visibility === "secret"
       ? `<div class="manage-group" data-share-group>
-        <span class="manage-label">share link</span>
+        <span class="manage-label">${tr("share link")}</span>
         <div class="manage-row">
-          <button class="btn btn-ghost" type="button" data-share-action="rotate" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'rotate', this)">Rotate link</button>
-          <button class="btn btn-ghost" type="button" data-share-action="revoke" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'revoke', this)">Revoke link</button>
+          <button class="btn btn-ghost" type="button" data-share-action="rotate" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'rotate', this)">${tr("Rotate link")}</button>
+          <button class="btn btn-ghost" type="button" data-share-action="revoke" data-artifact-id="${esc(a.id)}" onclick="shareAction(this.dataset.artifactId, 'revoke', this)">${tr("Revoke link")}</button>
         </div>
       </div>`
       : "";
@@ -349,32 +365,32 @@ function artifactCard(a: DashboardArtifact, preview: boolean): string {
       <h2 class="artifact-name" id="title-${esc(a.id)}" title="${esc(a.title || a.filename)}">${esc(a.title || a.filename)}</h2>
       <div class="card-file" title="${esc(a.filename)}">${esc(a.title ? a.filename : a.mime)}</div>
       <div class="artifact-meta">
-        ${visibilityBadge(a.visibility)}
+        ${visibilityBadge(a.visibility, lang)}
         ${(a.tags ?? []).map(tag => `<a class="badge" href="/dashboard?tag=${encodeURIComponent(tag)}">${esc(tag)}</a>`).join("")}
         ${lock}
-        ${a.sizeLabel ? `<span class="artifact-size">${esc(a.sizeLabel)}</span>` : ""}
+        ${a.sizeLabel ? `<span class="artifact-size">${esc(sizeLabel(a.sizeLabel, lang))}</span>` : ""}
       </div>
       <div class="artifact-expiry${remaining < 86400000 ? " soon" : ""}" title="${esc(a.expires_at)}">
         <span>${esc(expLabel)}</span>
-        <progress aria-label="Lifetime remaining" max="1" value="${fraction}"></progress>
+        <progress aria-label="${tr("Lifetime remaining")}" max="1" value="${fraction}"></progress>
       </div>
     </div>
-    <div class="artifact-actions" role="group" aria-label="Actions for ${esc(a.title || a.filename)}">
-      <a class="btn btn-primary" aria-label="Open ${esc(a.title || a.filename)}" href="${esc(a.url)}">Open</a>
-      <button class="btn btn-ghost" type="button" aria-label="Copy link for ${esc(a.title || a.filename)}" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">Copy</button>
-      <button class="btn btn-ghost btn-manage" type="button" aria-label="Manage ${esc(a.title || a.filename)}" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">Manage <span class="chev" aria-hidden="true"></span></button>
+    <div class="artifact-actions" role="group" aria-label="${tr("Actions for")} ${esc(a.title || a.filename)}">
+      <a class="btn btn-primary" aria-label="${tr("Open")} ${esc(a.title || a.filename)}" href="${esc(a.url)}">${tr("Open")}</a>
+      <button class="btn btn-ghost" type="button" aria-label="${tr("Copy link for")} ${esc(a.title || a.filename)}" data-copy-url="${esc(a.url)}" onclick="copyText(this.dataset.copyUrl)">${tr("Copy")}</button>
+      <button class="btn btn-ghost btn-manage" type="button" aria-label="${tr("Manage")} ${esc(a.title || a.filename)}" aria-expanded="false" aria-controls="${esc(panelId)}" onclick="toggleManage(this)">${tr("Manage")} <span class="chev" aria-hidden="true"></span></button>
     </div>
     <div class="manage-panel" id="${esc(panelId)}" hidden>
       ${shareGroup}
       <div class="manage-group">
-        <span class="manage-label">Expires <time datetime="${esc(a.expires_at)}">${esc(a.expires_at.replace("T", " ").slice(0,16))} UTC</time></span>
+        <span class="manage-label">${tr("Expires")} <time datetime="${esc(a.expires_at)}">${esc(lang === "en" || !Number.isFinite(expMs) ? a.expires_at.replace("T", " ").slice(0,16) : new Date(expMs).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }))} UTC</time></span>
         <div class="manage-row">
-          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '7d', this)">Expire in 7 days</button>
-          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '30d', this)">Expire in 30 days</button>
-          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">Expire now</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '7d', this)">${tr("Expire in 7 days")}</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, '30d', this)">${tr("Expire in 30 days")}</button>
+          <button class="btn btn-ghost" type="button" data-artifact-id="${esc(a.id)}" onclick="setExpiry(this.dataset.artifactId, 'now', this)">${tr("Expire now")}</button>
         </div>
       </div>
-      <button class="btn btn-danger btn-block" aria-label="Delete ${esc(a.title || a.filename)}" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">Delete</button>
+      <button class="btn btn-danger btn-block" aria-label="${tr("Delete")} ${esc(a.title || a.filename)}" type="button" data-artifact-id="${esc(a.id)}" onclick="deleteArtifact(this.dataset.artifactId, this)">${tr("Delete")}</button>
     </div>
   </article>`;
 }
@@ -384,8 +400,10 @@ export function pageDashboard(
   devices: DashboardDevice[],
   artifacts: DashboardArtifact[],
   storage?: { used: number; max: number; usedLabel: string; maxLabel: string },
-  opts?: { logoutUrl?: string; maxFileLabel?: string; settings?: boolean; browse?: DashboardBrowse },
+  opts?: { lang?: Language; logoutUrl?: string; maxFileLabel?: string; settings?: boolean; browse?: DashboardBrowse },
 ): string {
+  const lang = opts?.lang ?? "en";
+  const tr = translator(lang);
   const deviceHtml =
     devices.length > 0
       ? devices
@@ -394,45 +412,45 @@ export function pageDashboard(
               ? `<span>${esc(d.label)}</span><code class="device-id">${esc(d.id)}</code>`
               : `<code>${esc(d.id)}</code>`;
             return `<div class="device-row">
-              <span class="badge">Device</span>
+              <span class="badge">${tr("Device")}</span>
               <span class="device-name">${name}</span>
-              <button class="btn btn-danger" type="button" aria-label="Revoke ${esc(d.label || d.id)}" data-device-id="${esc(d.id)}" onclick="revokeDevice(this.dataset.deviceId, this)">Revoke</button>
+              <button class="btn btn-danger" type="button" aria-label="${tr("Revoke")} ${esc(d.label || d.id)}" data-device-id="${esc(d.id)}" onclick="revokeDevice(this.dataset.deviceId, this)">${tr("Revoke")}</button>
             </div>`;
           })
           .join("")
-      : `<div class="empty"><p>No linked devices yet.</p></div>`;
+      : `<div class="empty"><p>${tr("No linked devices yet.")}</p></div>`;
 
   const browse = opts?.browse;
   const total = browse?.total ?? artifacts.length;
   const artifactHtml = artifacts.length
-    ? `<div class="grid grid-2">${galleryCards(artifacts)}</div>`
+    ? `<div class="grid grid-2">${galleryCards(artifacts, lang)}</div>`
     : browse && (browse.q || browse.tags?.length || browse.visibility !== "all")
-      ? `<div class="empty"><p>No matching artifacts. Try another title or filename, or <a href="/dashboard">clear filters</a>.</p></div>`
-      : `<div class="empty"><p>Nothing here yet. Try <code>agentdrop upload ./file.png</code>.</p></div>`;
+      ? `<div class="empty"><p>${tr("No matching artifacts. Try another title or filename, or")} <a href="/dashboard">${tr("clear filters")}</a>.</p></div>`
+      : `<div class="empty"><p>${tr("Nothing here yet. Try")} <code>agentdrop upload ./file.png</code>.</p></div>`;
 
   const storageHtml = storage
-    ? `<div><div class="stat-value">${esc(storage.usedLabel)}</div><div class="stat-label">of ${esc(storage.maxLabel)}</div></div>`
+    ? `<div><div class="stat-value">${esc(sizeLabel(storage.usedLabel, lang))}</div><div class="stat-label">${storage.max ? tr("of") + " " : ""}${esc(sizeLabel(storage.maxLabel, lang))}</div></div>`
     : "";
   return workspacePage({
-    title: "Artifacts",
+    title: "Artifacts", lang,
     email,
     admin: !!opts?.settings,
     logoutUrl: opts?.logoutUrl,
     description: "Find files, manage links and change expiry dates.",
-    script: actionScript,
+    script: actionScript(lang),
     body: `
       <div class="stat-row">
-        <div><div class="stat-value">${total}</div><div class="stat-label">Active artifacts</div></div>
-        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">Linked devices <span aria-hidden="true">↓</span></a></div></div>
+        <div><div class="stat-value">${total}</div><div class="stat-label">${tr("Active artifacts")}</div></div>
+        <div><div class="stat-value">${devices.length}</div><div class="stat-label"><a href="#devices">${tr("Linked devices")} <span aria-hidden="true">↓</span></a></div></div>
         ${storageHtml}
       </div>
-      ${browse && (total || browse.q || browse.tags?.length || browse.visibility !== "all") ? artifactToolbar(browse) : ""}
-      ${storage?.max && storage.used >= storage.max ? `<p class="quota-warning" role="status">${storage.used > storage.max ? "Over quota" : "Storage full"}. Remove files or request more storage before uploading. Existing shares still work.</p>` : ""}
+      ${browse && (total || browse.q || browse.tags?.length || browse.visibility !== "all") ? artifactToolbar(browse, lang) : ""}
+      ${storage?.max && storage.used >= storage.max ? `<p class="quota-warning" role="status">${storage.used > storage.max ? tr("Over quota") : tr("Storage full")}. ${tr("Remove files or request more storage before uploading. Existing shares still work.")}</p>` : ""}
       ${artifactHtml}
-      ${browse ? artifactPagination(browse) : ""}
+      ${browse ? artifactPagination(browse, lang) : ""}
       <section id="devices" class="frame"><div class="card">
-        <h2>Linked devices</h2>
-        <p>Run <code>agentdrop link</code> on a machine to connect it.${opts?.maxFileLabel ? " Maximum file size " + esc(opts.maxFileLabel) + "." : ""}</p>
+        <h2>${tr("Linked devices")}</h2>
+        <p>${tr("Run")} <code>agentdrop link</code> ${tr("on a machine to connect it.")}${opts?.maxFileLabel ? tr(" Maximum file size ") + esc(sizeLabel(opts.maxFileLabel, lang)) + "." : ""}</p>
         ${deviceHtml}
       </div></section>
     `,
@@ -440,6 +458,7 @@ export function pageDashboard(
 }
 
 export function pageViewer(opts: {
+  lang?: Language;
   id: string;
   title: string;
   filename: string;
@@ -470,6 +489,8 @@ export function pageViewer(opts: {
     canDelete,
     sizeBytes,
   } = opts;
+  const lang = opts.lang ?? "en";
+  const tr = translator(lang);
   let stage = "";
   const k = mimeKind(mime);
   if (k === "image") {
@@ -494,29 +515,26 @@ export function pageViewer(opts: {
       <div class="file-glyph" aria-hidden="true">${esc(fileExtLabel(filename))}</div>
       <div class="file-facts">
         <p class="file-name">${esc(filename)}</p>
-        <p class="file-hint">No preview for this file type.</p>
+        <p class="file-hint">${tr("No preview for this file type.")}</p>
       </div>
     </div>`;
   }
 
-  const expMs = Date.parse(expiresAt);
-  const expLabel = Number.isFinite(expMs)
-    ? `Expires ${formatExpiresIn(expMs)}`
-    : `exp ${expiresAt.slice(0, 10)}`;
-  const lock = passwordProtected ? `<span class="badge badge-private">Password</span>` : "";
-  const size = sizeBytes != null ? `<span class="badge">${esc(formatBytes(sizeBytes))}</span>` : "";
+  const expLabel = expiryLabel(expiresAt, lang);
+  const lock = passwordProtected ? `<span class="badge badge-private">${tr("Password")}</span>` : "";
+  const size = sizeBytes != null ? `<span class="badge">${esc(sizeLabel(formatBytes(sizeBytes), lang))}</span>` : "";
 
   return page({
     title,
-    ...opts.account,
+    ...opts.account, lang,
     activeNav: "dashboard",
     body: `
       <div class="viewer-toolbar">
         <div class="viewer-title">
           <h1 id="file-title">${esc(title)}</h1>
-          <button type="button" id="title-toggle" aria-controls="file-title" aria-expanded="false" hidden>Show full title</button>
+          <button type="button" id="title-toggle" aria-controls="file-title" aria-expanded="false" hidden>${tr("Show full title")}</button>
           <div class="badge-row">
-            ${visibilityBadge(visibility)}
+            ${visibilityBadge(visibility, lang)}
             ${lock}
             <span class="badge">${esc(mimeLabel(mime).toUpperCase())}</span>
             ${size}
@@ -524,9 +542,9 @@ export function pageViewer(opts: {
           </div>
         </div>
         <div class="viewer-actions">
-          <a class="btn btn-primary" href="${esc(rawUrl)}" download>Download</a>
-          <button class="btn btn-ghost" type="button" onclick="copyText(location.href)">Copy link</button>
-          ${canDelete ? `<button class="btn btn-danger" type="button" data-artifact-id="${esc(id)}" onclick="deleteArtifactAndGo(this.dataset.artifactId, this, '/dashboard')">Delete</button>` : ""}
+          <a class="btn btn-primary" href="${esc(rawUrl)}" download>${tr("Download")}</a>
+          <button class="btn btn-ghost" type="button" onclick="copyText(location.href)">${tr("Copy link")}</button>
+          ${canDelete ? `<button class="btn btn-danger" type="button" data-artifact-id="${esc(id)}" onclick="deleteArtifactAndGo(this.dataset.artifactId, this, '/dashboard')">${tr("Delete")}</button>` : ""}
         </div>
       </div>
       <div class="viewer-stage${k === "markdown" && markdownHtml ? " viewer-stage-doc" : ""}">${stage}</div>
@@ -535,84 +553,95 @@ export function pageViewer(opts: {
 }
 
 export function pagePasswordGate(opts: {
+  lang?: Language;
   id: string;
   title: string;
   secretQs?: string;
   error?: string;
 }): string {
+  const lang = opts.lang ?? "en";
+  const tr = translator(lang);
   const action = `/a/${esc(opts.id)}/unlock${opts.secretQs ?? ""}`;
-  const err = opts.error ? `<p class="error" id="password-error" role="alert">${esc(opts.error)}</p>` : "";
+  const err = opts.error ? `<p class="error" id="password-error" role="alert">${esc(tr(opts.error))}</p>` : "";
   return page({
-    title: "password required",
+    title: tr("Password required"), lang,
     narrow: true,
     body: `
       <div class="password-gate">
         <h1>${esc(opts.title)}</h1>
-        <p>This share is password-protected.</p>
+        <p>${tr("This share is password-protected.")}</p>
         ${err}
         <form method="POST" action="${action}">
-          <label class="sr-only" for="pw">Password</label>
-          <input id="pw"${opts.error ? ' aria-invalid="true" aria-describedby="password-error"' : ""} name="password" type="password" autocomplete="current-password" required autofocus placeholder="Password"/>
-          <button class="btn btn-primary btn-block" type="submit">Unlock</button>
+          <label class="sr-only" for="pw">${tr("Password")}</label>
+          <input id="pw"${opts.error ? ' aria-invalid="true" aria-describedby="password-error"' : ""} name="password" type="password" autocomplete="current-password" required autofocus placeholder="${tr("Password")}"/>
+          <button class="btn btn-primary btn-block" type="submit">${tr("Unlock")}</button>
         </form>
       </div>
     `,
   });
 }
 
-export function pageLinkApprove(code: string, email: string, device?: string): string {
+export function pageLinkApprove(code: string, email: string, device?: string, lang: Language = "en"): string {
+  const tr = translator(lang);
   return page({
-    title: "link device",
+    lang,
+    title: tr("Link this machine"),
     narrow: true,
     body: `
-      <h1>Link this machine</h1>
-      <p class="lead">Check that the code matches your machine before approving.</p>
-      ${device ? `<p class="meta-note">Device <strong>${esc(device)}</strong></p>` : ""}
+      <h1>${tr("Link this machine")}</h1>
+      <p class="lead">${tr("Check that the code matches your machine before approving.")}</p>
+      ${device ? `<p class="meta-note">${tr("Device")} <strong>${esc(device)}</strong></p>` : ""}
       <div class="code-display">${esc(code)}</div>
       <p class="meta-note">${esc(email)}</p>
       <form class="stack-top" method="POST" action="/link/${esc(code)}">
-        <button class="btn btn-primary btn-block" type="submit">Approve</button>
+        <button class="btn btn-primary btn-block" type="submit">${tr("Approve")}</button>
       </form>
-      <a class="btn btn-ghost btn-block stack-top" href="/dashboard">Cancel</a>
+      <a class="btn btn-ghost btn-block stack-top" href="/dashboard">${tr("Cancel")}</a>
     `,
   });
 }
 
-export function pageLinkSuccess(): string {
+export function pageLinkSuccess(lang: Language = "en"): string {
+  const tr = translator(lang);
   return page({
-    title: "linked",
+    lang,
+    title: tr("Device linked"),
     narrow: true,
     body: `
-      <h1>Device linked</h1><p class="lead">You can close this tab. Your machine will connect on its next request.</p>
-      <a class="btn btn-ghost btn-block stack-top" href="/dashboard">Go to artifacts</a>
+      <h1>${tr("Device linked")}</h1><p class="lead">${tr("You can close this tab. Your machine will connect on its next request.")}</p>
+      <a class="btn btn-ghost btn-block stack-top" href="/dashboard">${tr("Go to artifacts")}</a>
     `,
   });
 }
 
-export function pageExpired(message: string): string {
+export function pageExpired(message: string, lang: Language = "en"): string {
+  const tr = translator(lang);
   return page({
-    title: "expired",
+    lang,
+    title: tr("Link expired"),
     narrow: true,
     body: `
-      <h1>Link expired</h1>
-      <p class="lead">${esc(message)}</p>
-      <p class="meta-note">Run <code>agentdrop link</code> again on the machine.</p>
-      <a class="btn btn-ghost btn-block stack-top" href="/">Home</a>
+      <h1>${tr("Link expired")}</h1>
+      <p class="lead">${esc(tr(message))}</p>
+      <p class="meta-note">${tr("Run")} <code>agentdrop link</code> ${tr("again on the machine.")}</p>
+      <a class="btn btn-ghost btn-block stack-top" href="/">${tr("Home")}</a>
     `,
   });
 }
 
-export function pageVerify(siteKey: string, action: string): string {
+export function pageVerify(siteKey: string, action: string, lang: Language = "en"): string {
+  const tr = translator(lang);
   return page({
-    title: "verify",
+    lang,
+    title: tr("Verify machine"),
     narrow: true,
     body: `
-      <h1>Verify machine</h1>
-      <p class="lead">Complete the check to raise upload limits for this device.</p>
+      <h1>${tr("Verify machine")}</h1>
+      <p class="lead">${tr("Complete the check to raise upload limits for this device.")}</p>
       <div class="card stack-top" id="card">
         <form id="f" method="POST" action="${esc(action)}">
-          <div class="turnstile-wrap" id="turnstile-wrap" tabindex="0" role="region" aria-label="Verification challenge">
-            <div id="turnstile" class="cf-turnstile" data-sitekey="${esc(siteKey)}" data-theme="light" data-callback="onTurnstile"></div>
+          <div class="turnstile-wrap" id="turnstile-wrap" tabindex="0" role="region" aria-label="${tr("Verification challenge")}">
+            <div id="turnstile" class="cf-turnstile" data-sitekey="${esc(siteKey)}" data-language="${lang}" data-theme="light" data-callback="onTurnstile"></div>
           </div>
         </form>
         <script>
@@ -624,10 +653,10 @@ export function pageVerify(siteKey: string, action: string): string {
           })();
         </script>
         <div id="done" hidden class="notice">
-          <strong>Verified.</strong> Retry your upload.
+          <strong>${tr("Verified.")}</strong> ${tr("Retry your upload.")}
         </div>
         <div id="err" hidden class="notice notice-danger">
-          <strong>Verification failed.</strong> <span id="err-msg"></span>
+          <strong>${tr("Verification failed.")}</strong> <span id="err-msg"></span>
         </div>
       </div>
       <script>
@@ -649,14 +678,14 @@ export function pageVerify(siteKey: string, action: string): string {
               } else {
                 submitted = false;
                 document.getElementById('err').hidden = false;
-                document.getElementById('err-msg').textContent = (res.j && res.j.error) || 'try again';
+                document.getElementById('err-msg').textContent = res.j?.error === 'unknown_device' ? ${JSON.stringify(tr("Unknown device"))} : ${JSON.stringify(tr("try again"))};
                 if (window.turnstile) window.turnstile.reset('#turnstile');
               }
             })
             .catch(function() {
               submitted = false;
               document.getElementById('err').hidden = false;
-              document.getElementById('err-msg').textContent = 'network error — try again';
+              document.getElementById('err-msg').textContent = ${JSON.stringify(tr("network error") + " " + tr("try again"))};
               if (window.turnstile) window.turnstile.reset('#turnstile');
             });
         }
@@ -666,65 +695,66 @@ export function pageVerify(siteKey: string, action: string): string {
   });
 }
 
-export function pageApiDocs(baseUrl: string, config?: Config, account?: ChromeOptions): string {
+export function pageApiDocs(baseUrl: string, config?: Config, account?: ChromeOptions, lang: Language = "en"): string {
+  const tr = translator(lang);
   return page({
-    ...account,
-    title: "api",
+    ...account, lang,
+    title: tr("API reference"),
     activeNav: "docs",
-    description: "HTTP API for agent machines",
+    description: tr("HTTP API for agent machines"),
     body: `
       <div class="page-head">
-        <h1>API reference</h1>
-        <p class="lead">Machine uploads use bearer tokens. ${config?.loginProvider ? "Sign in with " + config.loginProvider + " to view artifacts and link devices." : "Account login and device linking are disabled on this instance."}</p>
+        <h1>${tr("API reference")}</h1>
+        <p class="lead">${tr("Machine uploads use bearer tokens.")} ${config?.loginProvider ? tr("Sign in with ") + config.loginProvider + tr(" to view artifacts and link devices.") : tr("Account login and device linking are disabled on this instance.")}</p>
       </div>
-      <p class="meta-links"><a href="https://github.com/L92-Labs/agentdrop/blob/main/docs/API.md" rel="noopener">Full API documentation</a></p>
-      <h2 class="section-title">Quick start</h2>
-      <p class="lead lead-spaced">${config?.enrollmentRequired ? "Set AGENTDROP_ENROLL_TOKEN locally using the enrollment token from your operator. " : ""}Initialize once, then replace <code>dev_…</code> with the returned <code>device_token</code>. Keep it private.</p>
-      <div class="terminal" tabindex="0" role="region" aria-label="Quick start commands">
-        <div class="terminal-label">init + upload</div>
+      <p class="meta-links"><a href="https://github.com/L92-Labs/agentdrop/blob/main/docs/API.md" rel="noopener">${tr("Full API documentation")}</a></p>
+      <h2 class="section-title">${tr("Quick start")}</h2>
+      <p class="lead lead-spaced">${config?.enrollmentRequired ? tr("Set AGENTDROP_ENROLL_TOKEN locally using the enrollment token from your operator. ") : ""}${tr("Initialize once, then replace")} <code>dev_…</code> ${tr("with the returned")} <code>device_token</code>${tr(". Keep it private.")}</p>
+      <div class="terminal" tabindex="0" role="region" aria-label="${tr("Quick start commands")}">
+        <div class="terminal-label">${tr("init + upload")}</div>
         <pre class="code">curl -X POST ${esc(baseUrl)}/api/v1/device/init${config?.enrollmentRequired ? ' -H "X-Enroll-Token: $AGENTDROP_ENROLL_TOKEN"' : ""}
 
 curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
   -H "Authorization: Bearer dev_…" \\
   -F "file=@screenshot.png"</pre>
       </div>
-      <h2 class="section-title">Endpoints</h2>
+      <h2 class="section-title">${tr("Endpoints")}</h2>
       <div class="endpoint">
         <span class="endpoint-method">post</span> <span class="endpoint-path">/api/v1/device/init</span>
-        <p class="endpoint-desc">Issue a new device token. Response includes <code>dev_…</code>.</p>
+        <p class="endpoint-desc">${tr("Issue a new device token. Response includes")} <code>dev_…</code>.</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/api/v1/tags</span>
-        <p class="endpoint-desc">Discover key=value suggestions and retention rules with a device token. Use <code>agentdrop tags</code> or MCP <code>list_tags</code>. Only send relevant tags.</p>
+        <p class="endpoint-desc">${tr("Discover key=value suggestions and retention rules with a device token. Use")} <code>agentdrop tags</code> ${tr("or MCP")} <code>list_tags</code>${tr(". Only send relevant tags.")}</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">post</span> <span class="endpoint-path">/api/v1/artifacts</span>
-        <p class="endpoint-desc">Use <code>tag=project=website</code> and <code>tag=type=report</code> as form fields. Multipart and MCP accept a <code>tags</code> array.</p>
-        <p class="endpoint-desc">Multipart upload. Requires <code>Authorization: Bearer dev_…</code>.</p>
+        <p class="endpoint-desc">${tr("Use")} <code>tag=project=website</code> ${tr("and")} <code>tag=type=report</code> ${tr("as form fields. Multipart and MCP accept a")} <code>tags</code> ${tr("array.")}</p>
+        <p class="endpoint-desc">${tr("Multipart upload. Requires")} <code>Authorization: Bearer dev_…</code>.</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/a/:id</span>
-        <p class="endpoint-desc">Viewer page (HTML). Add ?s=… for secret links.</p>
+        <p class="endpoint-desc">${tr("Viewer page (HTML). Add ?s=… for secret links.")}</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/r/:id/:file</span>
-        <p class="endpoint-desc">Original file from the configured storage backend.</p>
+        <p class="endpoint-desc">${tr("Original file from the configured storage backend.")}</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/dashboard</span>
-        <p class="endpoint-desc">${config?.loginProvider ? "Your artifacts. Requires " + config.loginProvider + "." : "Unavailable while account login is disabled."}</p>
+        <p class="endpoint-desc">${config?.loginProvider ? tr("Your artifacts. Requires ") + config.loginProvider + "." : tr("Unavailable while account login is disabled.")}</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">post</span> <span class="endpoint-path">/mcp</span>
-        <p class="endpoint-desc">MCP JSON-RPC endpoint.</p>
+        <p class="endpoint-desc">${tr("MCP JSON-RPC endpoint.")}</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/skill.md</span>
-        <p class="endpoint-desc">Agent skill Markdown. Install in your agent’s skills directory, for example <code>~/.agents/skills/agentdrop/SKILL.md</code>.</p>
+        <p class="endpoint-desc">${tr("Agent skill Markdown. Install in your agent’s skills directory, for example")} <code>~/.agents/skills/agentdrop/SKILL.md</code>.</p>
       </div>
       <div class="endpoint">
         <span class="endpoint-method">get</span> <span class="endpoint-path">/healthz</span>
-        <p class="endpoint-desc">Liveness check.</p>
+        <p class="endpoint-desc">${tr("Liveness check.")}</p>
       </div>
     `,
   });
@@ -734,19 +764,21 @@ curl -X POST ${esc(baseUrl)}/api/v1/artifacts \\
 export function formError(c: Context<AppContext>, message: string, status: 400 | 401 | 403 | 404) {
   if (!c.req.header("Accept")?.includes("text/html")) return c.text(message, status);
   const title = { 400: "Check your input", 401: "Sign in required", 403: "Access denied", 404: "Not found" }[status];
-  return c.html(pageError(title, message, status), status);
+  return c.html(pageError(title, message, status, false, languageFor(c)), status);
 }
 
-export function pageError(title: string, message: string, code?: number, dashboard = false): string {
+export function pageError(title: string, message: string, code?: number, dashboard = false, lang: Language = "en"): string {
+  const tr = translator(lang);
   return page({
-    title,
+    lang,
+    title: tr(title),
     narrow: true,
     body: `
       <p class="error-code">${code ?? ""}</p>
-      <h1>${esc(title)}</h1>
-      <p class="lead">${esc(message)}</p>
-      ${dashboard ? '<a class="btn btn-primary btn-block stack-top" href="/dashboard">Open artifacts</a>' : ""}
-      <a class="btn btn-ghost btn-block stack-top" href="/">Home</a>
+      <h1>${esc(tr(title))}</h1>
+      <p class="lead">${esc(tr(message))}</p>
+      ${dashboard ? `<a class="btn btn-primary btn-block stack-top" href="/dashboard">${tr("Open artifacts")}</a>` : ""}
+      <a class="btn btn-ghost btn-block stack-top" href="/">${tr("Home")}</a>
     `,
   });
 }

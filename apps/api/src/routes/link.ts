@@ -1,3 +1,4 @@
+import { languageFor } from "../lib/i18n";
 import { Hono } from "hono";
 import { linkCode } from "../lib/ids";
 import { formError, pageExpired, pageLinkApprove, pageLinkSuccess } from "../lib/ui";
@@ -57,12 +58,12 @@ linkRoutes.get("/link/:code", async (c) => {
     .first<{ device_id: string; expires_at: number; completed_at: number | null }>();
 
   if (!req || req.expires_at <= Date.now() || req.completed_at) {
-    return c.html(pageExpired("This link code expired or was already used. Run agentdrop link again."), 410);
+    return c.html(pageExpired("This link code expired or was already used. Run agentdrop link again.", languageFor(c)), 410);
   }
 
   const device = await c.env.DB.prepare("SELECT label FROM devices WHERE id = ?")
     .bind(req.device_id).first<{ label: string | null }>();
-  return c.html(pageLinkApprove(code, account.email ?? account.id, device?.label || req.device_id));
+  return c.html(pageLinkApprove(code, account.email ?? account.id, device?.label || req.device_id, languageFor(c)));
 });
 
 linkRoutes.post("/link/:code", async (c) => {
@@ -77,7 +78,7 @@ linkRoutes.post("/link/:code", async (c) => {
     .first<{ device_id: string; expires_at: number; completed_at: number | null }>();
 
   if (!req || req.expires_at <= Date.now() || req.completed_at) {
-    return c.html(pageExpired("This link code expired or was already used."), 410);
+    return c.html(pageExpired("This link code expired or was already used.", languageFor(c)), 410);
   }
 
   await c.env.DB.batch([
@@ -94,5 +95,5 @@ linkRoutes.post("/link/:code", async (c) => {
     ),
   ]);
 
-  return c.html(pageLinkSuccess());
+  return c.html(pageLinkSuccess(languageFor(c)));
 });

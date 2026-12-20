@@ -1,3 +1,4 @@
+import { languageFor } from "../lib/i18n";
 import { changeExpiry } from "../lib/tags";
 import { Hono } from "hono";
 import { accessLogoutUrl } from "../lib/access";
@@ -19,7 +20,7 @@ accountRoutes.get("/dashboard", async (c) => {
       pageError(
         "Dashboard not enabled",
         "This instance has no account login. The operator can enable it with Cloudflare Access or Google IAP (see docs/SELF_HOSTING.md).",
-        404,
+        404, false, languageFor(c),
       ),
       404,
     );
@@ -49,7 +50,7 @@ accountRoutes.get("/dashboard", async (c) => {
         maxLabel: limits.maxStorageBytes ? formatBytes(limits.maxStorageBytes) : "unlimited",
       },
       {
-        browse,
+        lang: languageFor(c), browse,
         logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, base),
         maxFileLabel: formatBytes(limits.maxFileBytes),
         settings: admin,

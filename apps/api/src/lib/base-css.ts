@@ -43,6 +43,13 @@ header{background:var(--cream);border-bottom:1px solid var(--stroke);position:re
 .nav a{position:relative;min-height:44px;height:100%;font-size:15px;padding:0 20px;color:var(--quiet);font-weight:700}
 .nav a:is(:hover,[aria-current]){color:var(--blue);background:none}
 .nav a[aria-current]:after{content:"";position:absolute;inset:auto 12px -1px;height:3px;background:var(--blue);view-transition-name:tab-line}
+.account-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.locale{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;font-weight:750;font-size:13px;color:var(--quiet);border-radius:9px}
+.locale:hover{background:var(--soft)}
+.locale:focus-within{outline:3px solid var(--blue)}
+.locale select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+@media(max-width:970px){.identity summary span:not(.avatar){display:none}.account-tools{gap:4px}}
+@media(max-width:390px){.workspace-link{max-width:82px;overflow-wrap:anywhere}.bar .brand{font-size:19px;gap:4px}.bar .brand svg{width:24px}}
 .identity,.workspace-link,.bar>.topbar-logout{justify-self:end;position:relative}
 .identity summary,.workspace-link{display:flex;align-items:center;gap:9px;padding:0 4px;font-size:14px;text-decoration:none;min-height:44px;font-weight:750}
 .identity summary::-webkit-details-marker{display:none}
