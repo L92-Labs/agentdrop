@@ -195,6 +195,11 @@ export async function getAccountFromAccess(
 }
 
 export async function getOrCreateAccount(db: SqlDatabase, subject: string, email: string | null): Promise<AccessAccount> {
+  // Established identities need one read and no writes on most navigations.
+  const existing = await db.prepare("SELECT id, email FROM accounts WHERE access_sub = ?")
+    .bind(subject).first<AccessAccount>();
+  if (existing && existing.email === email) return existing;
+
   await db.prepare(
     "INSERT INTO accounts (id, email, access_sub, created_at) VALUES (?, ?, ?, ?) " +
     "ON CONFLICT(access_sub) DO UPDATE SET email = excluded.email WHERE accounts.email IS NOT excluded.email",

@@ -15,9 +15,10 @@ export const BRAND = {
   /** "Source" link in the footer (MIT credit welcome, not required). "" hides it. */
   sourceUrl: "https://github.com/L92-Labs/agentdrop",
   /** Landing page hero. */
-  heroTitle: "Files from your agents, hosted properly.",
+  heroTitle: "Drop a file.",
+  heroAccent: "Share a link.",
   heroLead:
-    "Screenshots, HTML, PDFs, binaries — uploaded via curl or MCP. One bearer token per machine.",
+    "Share screenshots, reports and demos from your coding agent with anyone who has a browser.",
   /** Same-origin stylesheet with bundled fonts. Empty uses system fallbacks. */
   fontsUrl: "/assets/workspace-fonts-v1.css",
   fonts: {
@@ -26,12 +27,12 @@ export const BRAND = {
     mono: "ui-monospace,'Courier New',monospace",
   },
   colors: {
-    bg: "#f8f7ef",
-    surface: "#fffef9",
-    border: "#deded4",
-    text: "#191920",
-    textMuted: "#636460",
-    accent: "#c3f655",
-    link: "#375b23",
+    bg: "#f6f9ff",
+    surface: "#ffffff",
+    border: "#d6e0f0",
+    text: "#102044",
+    textMuted: "#516181",
+    accent: "#2758ef",
+    link: "#194bcf",
   },
 } as const;

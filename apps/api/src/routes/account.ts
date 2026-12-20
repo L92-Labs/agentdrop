@@ -27,17 +27,14 @@ accountRoutes.get("/dashboard", async (c) => {
   if (!account) return formError(c, "Sign in through the configured identity provider", 401);
 
   c.header("Cache-Control", "private, no-store");
-  const devices = await c.env.DB.prepare(
-    "SELECT id, label FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
-  )
-    .bind(account.id)
-    .all<DashboardDevice>();
-
-  const limits = c.get("config").limits;
-  const base = c.get("config").publicBaseUrl;
-  const { artifacts, browse, used } = await browseArtifacts(
-    c.env.DB, account.id, base, new URL(c.req.url).searchParams,
-  );
+  const { limits, publicBaseUrl: base } = c.get("config");
+  const [devices, { artifacts, browse, used }, admin] = await Promise.all([
+    c.env.DB.prepare(
+      "SELECT id, label FROM devices WHERE account_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
+    ).bind(account.id).all<DashboardDevice>(),
+    browseArtifacts(c.env.DB, account.id, base, new URL(c.req.url).searchParams),
+    isAdmin(c.env, account),
+  ]);
 
   return c.html(
     pageDashboard(
@@ -54,7 +51,7 @@ accountRoutes.get("/dashboard", async (c) => {
         browse,
         logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, base),
         maxFileLabel: formatBytes(limits.maxFileBytes),
-        settings: await isAdmin(c.env, account),
+        settings: admin,
       },
     ),
   );

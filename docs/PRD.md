@@ -6,6 +6,10 @@ Source of truth for *what* we're building. Update this when scope changes; decis
 
 Private artifact hosting for coding agents: upload screenshots, HTML, video, Markdown, and binaries from a machine token; share unlisted / secret / password links without standing up a web app.
 
+## Navigation
+
+Keep Home, Artifacts and API in the same positions across public and signed-in pages. Put account and administration actions in Workspace. Support ordinary links with JavaScript disabled.
+
 ## Problem
 
 Agents produce files constantly (diffs as screenshots, HTML previews, logs, videos). Pasting into chat burns context; public pastebins are wrong for private work; S3/R2 DIY is too much friction per machine.

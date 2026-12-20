@@ -43,6 +43,7 @@ settingsRoutes.get(path, async (c) => {
     title: users ? "Users" : "Settings",
     email: account.email ?? account.id,
     admin: true,
+    nonce,
     logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, config.publicBaseUrl),
     description: users ? "Review storage use and set individual quotas." :
       `Manage uploads and sharing for <strong>${esc(new URL(config.publicBaseUrl).host)}</strong>`,

@@ -8,6 +8,7 @@ import {
   unlockCookieHeader,
   verifyPassword,
 } from "../lib/password";
+import { signedInMenu } from "../lib/workspace";
 import { pageError, pagePasswordGate, pageViewer } from "../lib/ui";
 import type { SqlDatabase } from "../ports";
 import type { AppContext } from "../middleware";
@@ -150,6 +151,7 @@ viewerRoutes.get("/a/:id", async (c) => {
 
   return c.html(
     pageViewer({
+      account: await signedInMenu(c),
       id: art.id,
       title: art.title || art.filename,
       filename: art.filename,

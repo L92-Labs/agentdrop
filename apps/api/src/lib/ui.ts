@@ -3,8 +3,8 @@
 import type { Config } from "../config";
 import type { Context } from "hono";
 import type { AppContext } from "../middleware";
-import { fontLink, pageHeader, workspacePage } from "./workspace";
-import { icon, sparks } from "./workspace-art";
+import { fontLink, pageHeader, workspacePage, type ChromeOptions } from "./workspace";
+import { stack } from "./workspace-art";
 import { actionScript } from "./ui-actions";
 import type { Limits } from "../limits";
 import type { DashboardBrowse } from "./dashboard";
@@ -27,22 +27,15 @@ function formatMb(bytes: number): string {
   return mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${+mb.toFixed(1)} MB`;
 }
 
-export interface PageOpts {
+export interface PageOpts extends ChromeOptions {
   title: string;
   description?: string;
   body: string;
   narrow?: boolean;
   activeNav?: "home" | "dashboard" | "docs";
-  logoutUrl?: string;
 }
 
 export function page(opts: PageOpts): string {
-  const navCurrent = (key: PageOpts["activeNav"]) =>
-    opts.activeNav === key ? ' aria-current="page"' : "";
-  const logout = opts.logoutUrl
-    ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}">Log out</a>`
-    : "";
-
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,11 +48,7 @@ export function page(opts: PageOpts): string {
 </head>
 <body>
   <div class="shell">
-    ${pageHeader(`<nav class="nav" aria-label="Main">
-      <a href="/"${navCurrent("home")}>${icon("globe")}Home</a>
-      <a href="/dashboard"${navCurrent("dashboard")}>${icon("box")}Artifacts</a>
-      <a href="/api"${navCurrent("docs")}>${icon("doc")}API</a>
-    </nav>`, logout)}
+    ${pageHeader(opts.activeNav === "home" ? "Home" : opts.activeNav === "docs" ? "API" : opts.activeNav === "dashboard" ? "Artifacts" : undefined, opts)}
     <main class="wrap" id="main" tabindex="-1">
       <div class="container${opts.narrow ? " container-narrow card" : ""}">
         ${opts.body}
@@ -152,7 +141,7 @@ export function setupSection(baseUrl: string, enrollmentRequired = false): strin
       </section>`;
 }
 
-export function pageDemo(): string {
+export function pageDemo(account?: ChromeOptions): string {
   const sample = renderMarkdown([
     "## Release notes",
     "",
@@ -163,9 +152,10 @@ export function pageDemo(): string {
   ].join("\n"));
 
   return page({
+    ...account,
     title: "Sample share",
     body: `
-      <h1>Sample share${sparks}</h1>
+      <h1>Sample share</h1>
       <p class="lead">Preview a sample file and see what viewers see when a share expires. This demo runs in your browser.</p>
       <div class="card stack-top">
         <p>Sample file <strong>release-notes.md</strong></p>
@@ -227,30 +217,24 @@ export function pageDemo(): string {
   });
 }
 
-export function pageLanding(baseUrl: string, limits: Limits, config?: Config): string {
+export function pageLanding(baseUrl: string, limits: Limits, config?: Config, account?: ChromeOptions): string {
   return page({
+    ...account,
     title: "home",
     activeNav: "home",
     description: "Upload artifacts from agent machines, share unlisted links",
     body: `
       <div class="hero-split">
         <div class="hero-copy">
-          <h1>${esc(BRAND.heroTitle)}</h1>
+          <h1>${esc(BRAND.heroTitle)}${BRAND.heroAccent ? ` <em>${esc(BRAND.heroAccent)}</em>` : ""}</h1>
           <p class="lead">${esc(BRAND.heroLead)}</p>
           ${config && !config.visibility.allowed.length ? '<p class="notice">New uploads are paused.</p>' : ""}
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#setup">Set up this machine</a>
+            ${account?.email ? '<a class="btn btn-primary" href="/dashboard">Open artifacts →</a>' : '<a class="btn btn-primary" href="#setup">Set up this machine</a>'}
             <a class="btn btn-ghost" href="/demo">Try the demo</a>
           </div>
         </div>
-        <aside class="hero-aside">
-          <div class="terminal" tabindex="0" role="region" aria-label="Example upload command">
-            <div class="terminal-label">upload</div>
-            <pre class="code"><span class="prompt">$ </span><span class="cmd">curl -X POST ${esc(baseUrl)}/api/v1/artifacts</span> \\
-  -H <span class="cmd">"Authorization: Bearer dev_…"</span> \\
-  -F <span class="cmd">"file=@screenshot.png"</span></pre>
-          </div>
-        </aside>
+        <div class="hero-aside">${stack}</div>
       </div>
       <h2 class="section-title">How it works</h2>
       <ul class="spec-list">
@@ -260,6 +244,13 @@ export function pageLanding(baseUrl: string, limits: Limits, config?: Config): s
         <li><span class="spec-term">retention</span><p class="spec-desc">${limits.retentionDays} days by default · ${config?.accessEnabled ? limits.retentionDaysLinked + " days for linked devices · " : ""}up to ${formatMb(limits.maxFileBytes)} per file</p></li>
       </ul>
       ${setupSection(baseUrl, config?.enrollmentRequired)}
+      <h2 class="section-title">Upload a file</h2>
+          <div class="terminal" tabindex="0" role="region" aria-label="Example upload command">
+            <div class="terminal-label">upload</div>
+            <pre class="code"><span class="prompt">$ </span><span class="cmd">curl -X POST ${esc(baseUrl)}/api/v1/artifacts</span> \\
+  -H <span class="cmd">"Authorization: Bearer dev_…"</span> \\
+  -F <span class="cmd">"file=@screenshot.png"</span></pre>
+          </div>
     `,
   });
 }
@@ -305,7 +296,7 @@ function thumbnail(a: DashboardArtifact, preview: boolean): string {
   }
   if (type === "image") {
     return `<div class="t-photo"><svg viewBox="0 0 180 100" aria-hidden="true">
-      <circle cx="133" cy="29" r="16" fill="var(--lemon)"/>
+      <circle cx="133" cy="29" r="16" fill="var(--sky)"/>
       <path d="M0 89 52 31 116 100H0Z" fill="#957eff"/>
       <path d="M53 100 117 51 180 96V100Z" fill="#694de8"/>
     </svg></div>${tag}`;
@@ -457,6 +448,7 @@ export function pageViewer(opts: {
   markdownHtml?: string;
   passwordProtected?: boolean;
   /** Render the delete control. Only the owning account can delete from the browser. */
+  account?: ChromeOptions;
   canDelete?: boolean;
   /** File size, shown as a badge. */
   sizeBytes?: number;
@@ -513,6 +505,7 @@ export function pageViewer(opts: {
 
   return page({
     title,
+    ...opts.account,
     activeNav: "dashboard",
     body: `
       <div class="viewer-toolbar">
@@ -670,14 +663,15 @@ export function pageVerify(siteKey: string, action: string): string {
   });
 }
 
-export function pageApiDocs(baseUrl: string, config?: Config): string {
+export function pageApiDocs(baseUrl: string, config?: Config, account?: ChromeOptions): string {
   return page({
+    ...account,
     title: "api",
     activeNav: "docs",
     description: "HTTP API for agent machines",
     body: `
       <div class="page-head">
-        <h1>API reference${sparks}</h1>
+        <h1>API reference</h1>
         <p class="lead">Machine uploads use bearer tokens. ${config?.loginProvider ? "Sign in with " + config.loginProvider + " to view artifacts and link devices." : "Account login and device linking are disabled on this instance."}</p>
       </div>
       <p class="meta-links"><a href="https://github.com/L92-Labs/agentdrop/blob/main/docs/API.md" rel="noopener">Full API documentation</a></p>

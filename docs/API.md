@@ -4,6 +4,8 @@ Base URL: your instance, for example `https://drop.example.com`. Each instance
 also renders a short version of this page at `/api`. The agent-facing skill at
 `/skill.md` includes the limits that instance is running with.
 
+Home, Artifacts and API link to `/`, `/dashboard` and `/api`. The Workspace menu includes linked devices, available sign-out controls and administrator links.
+
 Long viewer titles expand in place. The viewer and other HTML pages use the same local fonts and controls as the dashboard. Raw files and sandboxed HTML renders retain their original content.
 
 The [self-hosting guide](SELF_HOSTING.md#run-with-docker-optional) describes running the API on Docker or directly with Node.js 24.

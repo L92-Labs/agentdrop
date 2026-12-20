@@ -28,7 +28,18 @@ describe("first admin and account quotas", () => {
     const directory = await admins.text();
     expect(directory).toContain('Edit quota for first@test.com');
     const gallery = await (await api("/dashboard", { accessJwt: admin })).text();
-    for (const screen of [html, directory, gallery]) {
+    const home = await api("/", { accessJwt: admin });
+    expect(home.headers.get("Cache-Control")).toContain("no-store");
+    const landing = await home.text();
+    const rules = JSON.parse(landing.match(/<script type="speculationrules"[^>]*>(.*?)<\/script>/)![1]);
+    expect(rules.prefetch[0].urls).toEqual(["/api", "/dashboard"]);
+    const docs = await (await api("/api", { accessJwt: admin })).text();
+    const member = await (await api("/", { accessJwt: other })).text();
+    expect(member.split("</header>")[0]).not.toContain("/dashboard/settings");
+    for (const screen of [html, directory, gallery, landing, docs]) {
+      expect(screen).toMatch(/<nav class="nav"[^>]*><a [^>]*>Home<\/a><a [^>]*>Artifacts<\/a><a [^>]*>API<\/a>/);
+      expect(screen).toContain('<summary aria-label="Workspace">');
+      expect(screen).toContain('href="/dashboard/settings?tab=users"');
       const header = screen.split("</header>")[0];
       expect(header).toContain('class="identity"');
       expect(header).toContain('href="https://test.cloudflareaccess.com/cdn-cgi/access/logout?returnTo=http%3A%2F%2Flocalhost"');
