@@ -6,7 +6,6 @@ import type { Config } from "../config";
 import type { Context } from "hono";
 import type { AppContext } from "../middleware";
 import { devicesPath, fontLink, pageHeader, workspacePage, type ChromeOptions } from "./workspace";
-import { stack } from "./workspace-art";
 import { actionScript } from "./ui-actions";
 import type { Limits } from "../limits";
 import type { DashboardBrowse } from "./dashboard";

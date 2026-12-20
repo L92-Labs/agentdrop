@@ -221,7 +221,9 @@ describe("lifecycle features", () => {
     expect(labeled.status).toBe(200);
 
     const dash = await api("/dashboard", { accessJwt: jwt, headers: { Accept: "text/html" } });
-    expect(await dash.text()).toContain("codebox");
+    expect(await dash.text()).not.toContain("codebox");
+    const devices = await api("/dashboard/devices", { accessJwt: jwt, headers: { Accept: "text/html" } });
+    expect(await devices.text()).toContain("codebox");
 
     const rev = await api(`/dashboard/devices/${deviceId}`, {
       method: "DELETE",
