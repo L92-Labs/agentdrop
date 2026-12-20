@@ -4,7 +4,7 @@ import { formatBytes } from "./device";
 import { fields, MB, quotaCap } from "./instance-settings";
 import { esc } from "./ui-esc";
 import { initials, settingsPath } from "./workspace";
-import { icon, parachute } from "./workspace-art";
+import { icon, stack } from "./workspace-art";
 
 export const saveButton = `<button class="save" form="policy" type="submit">${icon("check")}Save settings</button>`;
 
@@ -37,7 +37,7 @@ function visibilityTable(config: Config, base: Config) {
 function storagePanel(used: number, max: number) {
   const pct = max ? Math.round(used / max * 100) : 0;
   return `<section class="capacity" aria-label="Instance capacity"><div class="frame"><div class="snapshot">
-    ${parachute}
+    ${stack}
     <div class="storage"><h2>Instance storage</h2>
       <div class="figure"><strong class="amount">${formatBytes(used)}</strong><span>${max ? "of " + formatBytes(max) : "Unlimited"}</span></div>
       ${max ? `<progress id="meter" aria-label="Storage used" max="100" value="${Math.min(100, pct)}"></progress>

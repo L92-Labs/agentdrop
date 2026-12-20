@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+- New blue file-stack design and shared navigation. Workspace groups devices, administration and logout. Supported browsers can preload likely destinations, and dashboard reads now run concurrently.
+
 ### Added
 - Settings now shows instance storage alongside visibility and limits. Search Users by email, filter by role and edit quotas in place.
 - Artifact cards show file previews and remaining lifetime. Sort by name or oldest upload in addition to the existing orders.

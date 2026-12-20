@@ -1,19 +1,14 @@
+import type { Context } from "hono";
+import type { AppContext } from "../middleware";
+import { accessLogoutUrl } from "./access";
+import { isAdmin } from "./admin";
 import { BRAND } from "../brand";
 import { esc } from "./ui-esc";
-import { icon, mark, sparks } from "./workspace-art";
+import { icon, mark } from "./workspace-art";
 import { workspaceStyles } from "./workspace-css";
 
-export const brand = BRAND.name === "agentdrop" ? "Agentdrop" : esc(BRAND.name);
+const brand = BRAND.name === "agentdrop" ? "Agentdrop" : esc(BRAND.name);
 export const fontLink = BRAND.fontsUrl ? `<link rel="stylesheet" href="${esc(BRAND.fontsUrl)}">` : "";
-
-export function pageHeader(nav: string, account = "") {
-  return `<a class="skip" href="#main">Skip to content</a><header><div class="wrap bar">
-    <a class="brand" href="/">${mark}${brand}</a>
-    ${nav}
-    ${account}
-  </div></header>`;
-}
-
 export const settingsPath = "/dashboard/settings";
 
 export function initials(email: string) {
@@ -21,22 +16,96 @@ export function initials(email: string) {
   return esc(name.split(/[._ -]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase());
 }
 
-type Screen = "Settings" | "Users" | "Artifacts";
+export interface ChromeOptions {
+  email?: string;
+  admin?: boolean;
+  logoutUrl?: string;
+  nonce?: string;
+}
 
-export function workspacePage(opts: {
-  title: Screen;
+export async function signedInMenu(c: Context<AppContext>): Promise<ChromeOptions | undefined> {
+  const account = c.get("accessAccount");
+  if (!account) return undefined;
+  c.header("Cache-Control", "private, no-store");
+  return {
+    email: account.email ?? account.id,
+    admin: await isAdmin(c.env, account),
+    logoutUrl: accessLogoutUrl(c.env.CF_ACCESS_TEAM_DOMAIN, c.get("config").publicBaseUrl),
+  };
+}
+
+type Screen = "Settings" | "Users" | "Artifacts" | "Home" | "API";
+
+// Only fixed destinations are eligible. Never speculate on a share, logout,
+// filtered URL or form. Browsers retain control over credential and cache rules.
+function navigationScript(screen: Screen | undefined, opts: ChromeOptions) {
+  const nonce = opts.nonce ? ` nonce="${esc(opts.nonce)}"` : "";
+  const urls = ["/", "/api"].filter(url => url !== (screen === "Home" ? "/" : screen === "API" ? "/api" : ""));
+  if (opts.email && screen && screen !== "Artifacts") urls.push("/dashboard");
+  const rules = { prefetch: [
+    { urls, referrer_policy: "no-referrer", eagerness: "immediate" },
+    { referrer_policy: "no-referrer", where: { selector_matches: ".nav a[data-warm]" }, eagerness: "moderate" },
+    { referrer_policy: "no-referrer", where: { selector_matches: ".identity[open] a[data-warm]" }, eagerness: "immediate" },
+  ] };
+  return `<script type="speculationrules"${nonce}>${JSON.stringify(rules)}</script>
+  <script${nonce}>
+  (() => {
+    const menu = document.querySelector('.identity');
+    document.addEventListener('click', event => {
+      if (menu && !menu.contains(event.target)) menu.open = false;
+      const link = event.target.closest('header a');
+      if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.origin !== location.origin || link.hash || link.href === location.href) return;
+      document.documentElement.classList.add('navigating');
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu?.open) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
+    });
+    menu?.addEventListener('focusout', event => {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+    });
+    window.addEventListener('pageshow', () => {
+      if (menu) menu.open = false;
+      document.documentElement.classList.remove('navigating');
+    });
+  })();
+  </script>`;
+}
+
+export function pageHeader(screen: Screen | undefined, opts: ChromeOptions = {}) {
+  function link(name: Screen, href: string, warm = false) {
+    return `<a href="${href}"${screen === name ? ' aria-current="page"' : warm ? " data-warm" : ""}>${name}</a>`;
+  }
+  const logout = opts.logoutUrl
+    ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}" aria-label="Log out">${icon("logout")}Log out</a>` : "";
+  const account = opts.email ? `<details class="identity">
+    <summary aria-label="Workspace"><span class="avatar" aria-hidden="true">${initials(opts.email)}</span><span>Workspace</span><i aria-hidden="true"></i></summary>
+    <div class="account-panel">
+      <strong>${esc(opts.email)}</strong><small>${opts.admin ? "Administrator" : "Member"}</small>
+      ${opts.admin ? link("Settings", settingsPath, true) + link("Users", settingsPath + "?tab=users", true) : ""}
+      <a href="/dashboard#devices">Linked devices</a>
+      ${logout}
+    </div>
+  </details>` : logout || '<a class="workspace-link" href="/dashboard">Workspace ↗</a>';
+  return `<a class="skip" href="#main">Skip to content</a><header><div class="wrap bar">
+    <a class="brand" href="/">${mark}${brand}</a>
+    <nav class="nav" aria-label="Main">${link("Home", "/")}${link("Artifacts", "/dashboard", !opts.email || !screen)}${link("API", "/api")}</nav>
+    ${account}
+  </div></header>${navigationScript(screen, opts)}`;
+}
+
+export function workspacePage(opts: ChromeOptions & {
+  title: "Settings" | "Users" | "Artifacts";
   email: string;
   admin: boolean;
   description: string;
   action?: string;
-  logoutUrl?: string;
   body: string;
   script: string;
 }) {
-  function tab(name: Screen, href: string, symbol: Parameters<typeof icon>[0]) {
-    return `<a href="${href}"${name === opts.title ? ' aria-current="page"' : ""}>${icon(symbol)}${name}</a>`;
-  }
-
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,20 +114,11 @@ export function workspacePage(opts: {
 ${fontLink}
 <style>${workspaceStyles}</style></head>
 <body>
-${pageHeader(`<nav aria-label="Workspace">
-    ${opts.admin ? tab("Settings", settingsPath, "settings") + tab("Users", settingsPath + "?tab=users", "users") : ""}
-    ${tab("Artifacts", "/dashboard", "box")}
-    ${opts.admin ? "" : '<a href="#devices">Devices</a>'}
-  </nav>`, `<div class="identity"><div class="avatar" aria-hidden="true">${initials(opts.email)}</div>
-    <div class="account-name"><span title="${esc(opts.email)}">${esc(opts.email)}</span><small>${opts.admin ? "Administrator" : "Member"}</small></div>
-    ${opts.logoutUrl ? `<a class="btn btn-ghost topbar-logout" href="${esc(opts.logoutUrl)}" title="Log out" aria-label="Log out">${icon("logout")}<span>Log out</span></a>` : ""}
-  </div>`)}
+${pageHeader(opts.title, opts)}
 <main class="wrap" id="main" tabindex="-1">
-  <div class="intro"><div><h1>${opts.title}${sparks}</h1><p>${opts.description}</p></div>${opts.action ?? ""}</div>
+  <div class="intro"><div><h1>${opts.title}</h1><p>${opts.description}</p></div>${opts.action ?? ""}</div>
   ${opts.body}
 </main>
-  <footer class="wrap foot row"><a href="/api">API documentation</a>
-    <b>${brand}</b>
-  </footer>
+<footer class="wrap foot row"><a href="/api">API documentation</a><b>${brand}</b></footer>
 ${opts.script}</body></html>`;
 }

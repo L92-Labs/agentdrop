@@ -4,6 +4,7 @@ import type { AppEnv } from "./config";
 import { resolveCorsOrigin } from "./config";
 import { errorHandler } from "./errors";
 import { logger } from "./logger";
+import { signedInMenu } from "./lib/workspace";
 import { workspaceFonts } from "./lib/workspace-fonts";
 import { skillMarkdown } from "./lib/skill";
 import { pageApiDocs, pageDemo, pageError, pageLanding, wantsHtml } from "./lib/ui";
@@ -77,10 +78,16 @@ app.get("/skill.md", (c) => {
   });
 });
 
-app.get("/", (c) => c.html(pageLanding(c.get("config").publicBaseUrl, c.get("config").limits, c.get("config"))));
+app.get("/", async (c) => {
+  const config = c.get("config");
+  return c.html(pageLanding(config.publicBaseUrl, config.limits, config, await signedInMenu(c)));
+});
 
-app.get("/api", (c) => c.html(pageApiDocs(c.get("config").publicBaseUrl, c.get("config"))));
+app.get("/api", async (c) => {
+  const config = c.get("config");
+  return c.html(pageApiDocs(config.publicBaseUrl, config, await signedInMenu(c)));
+});
 
-app.get("/demo", (c) => c.html(pageDemo()));
+app.get("/demo", async (c) => c.html(pageDemo(await signedInMenu(c))));
 
 export type { AppEnv };

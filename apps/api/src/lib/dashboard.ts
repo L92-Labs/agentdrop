@@ -53,24 +53,26 @@ export async function browseArtifacts(db: SqlDatabase, accountId: string, base: 
     args.push(visibility);
   }
 
-  const usage = await accountUsage(db, accountId, now);
-  let matches = usage.count;
-  if (q || visibility !== "all") {
-    const result = await db.prepare(`SELECT COUNT(*) AS n FROM artifacts WHERE ${where}`)
-      .bind(...args)
-      .first<{ n: number }>();
-    matches = result?.n ?? 0;
-  }
-
   const requested = Number(params.get("page"));
-  const last = Math.max(1, Math.ceil(matches / PAGE_SIZE));
-  const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, last) : 1;
-  const browse: DashboardBrowse = { q, visibility, sort, page, matches, total: usage.count };
-  const rows = await db.prepare(
+  const readPage = (page: number) => db.prepare(
     `SELECT id, filename, title, mime, visibility, share_token, created_at, expires_at, size_bytes,
             password_hash IS NOT NULL AS locked
      FROM artifacts WHERE ${where} ORDER BY ${orderBy[sort]}, id DESC LIMIT ? OFFSET ?`,
   ).bind(...args, PAGE_SIZE, (page - 1) * PAGE_SIZE).all<ArtifactRow>();
+
+  // Only later pages need the filtered count before their offset can be clamped.
+  const [usage, filtered, first] = await Promise.all([
+    accountUsage(db, accountId, now),
+    q || visibility !== "all"
+      ? db.prepare(`SELECT COUNT(*) AS n FROM artifacts WHERE ${where}`).bind(...args).first<{ n: number }>()
+      : null,
+    Number.isSafeInteger(requested) && requested > 1 ? null : readPage(1),
+  ]);
+  const matches = filtered?.n ?? usage.count;
+  const last = Math.max(1, Math.ceil(matches / PAGE_SIZE));
+  const page = first ? 1 : Math.min(requested, last);
+  const browse: DashboardBrowse = { q, visibility, sort, page, matches, total: usage.count };
+  const rows = first ?? await readPage(page);
 
   const artifacts = (rows.results ?? []).map((row) => ({
     id: row.id,
