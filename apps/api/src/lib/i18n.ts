@@ -200,7 +200,6 @@ const messages: Record<string, [string, string]> = {
   "1 hour": ["1 heure","1 小時"],
   "24 hours": ["24 heures","24 小時"],
   "7 days": ["7 jours","7 天"],
-  "Load preview": ["Charger l’aperçu","載入預覽"],
   "Preview share": ["Aperçu du partage","預覽分享"],
   "Enable JavaScript to use the demo.": ["Activez JavaScript pour lancer la démo.","請啟用 JavaScript 以使用示範。"],
   "Simulate expiry": ["Simuler l’expiration","模擬到期"],

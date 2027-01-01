@@ -4,6 +4,20 @@ export function actionScript(lang: Language = "en") {
   const tr = translator(lang);
   return `<div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
+    const previews = document.querySelectorAll('template[data-html-preview]');
+    if (previews.length && window.IntersectionObserver) {
+      const observer = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+          const frame = target.querySelector('iframe');
+          if (!isIntersecting) frame?.remove();
+          else if (!frame) {
+            const template = target.querySelector('template');
+            template.after(template.content.cloneNode(true));
+          }
+        }
+      });
+      previews.forEach(template => observer.observe(template.parentElement));
+    }
     const titleToggle = document.getElementById('title-toggle');
     if (titleToggle && window.ResizeObserver) {
       const heading = document.getElementById('file-title');

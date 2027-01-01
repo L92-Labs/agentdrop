@@ -138,7 +138,7 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 
 On Cloudflare Access deployments, the header shows Log out beside the signed-in account on Artifacts, Settings and Users.
 
-The browser restores the relevant list position after gallery changes and reports failures inline. The gallery automatically loads up to 3,000,000 bytes of original images and HTML per page, up to 1,500,000 per preview, excluding subresources. Use Load preview for additional HTML cards. Password-protected files show an illustration. Opening a file still loads its original content.
+The browser restores the relevant list position after gallery changes and reports failures inline. The gallery automatically loads up to 3,000,000 bytes of original images per page, up to 1,500,000 per preview, excluding subresources. HTML previews load automatically when visible, regardless of size. Scrolling them out of view unloads them. Returning starts a fresh preview. Password-protected files show an illustration. Opening a file still loads its original content.
 
 The dashboard lists active artifacts for the signed-in account, 24 per page.
 Use `q` for a literal substring of the title or filename (up to 200 characters,

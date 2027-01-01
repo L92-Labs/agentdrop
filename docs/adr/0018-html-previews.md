@@ -11,6 +11,8 @@ Keep HTTPS images for compatibility. This is not offline isolation. Uploaded
 code can still consume resources and send data through image URLs or navigate
 its own frame. Suppress referrers and make raw HTML a download.
 
-Share ADR-0014's automatic byte budget with images. Defer additional HTML
-frames in inert templates until requested. Keep the full viewer interactive
-and scaled gallery frames inert. Never prefetch password-protected files.
+Keep ADR-0014's budget for images. HTML cards use IntersectionObserver to
+mount only visible previews and remove offscreen frames. Returning to a card
+starts a fresh document and can cause another read. This bounds simultaneous
+apps by viewport instead of file size. Keep the viewer interactive and scaled
+gallery frames inert. Never prefetch password-protected files.
