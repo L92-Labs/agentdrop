@@ -3,7 +3,8 @@
 Static previews leave JavaScript applications blank. Use the same authorized
 render URL in the viewer and gallery. Stream escaped HTML into a sandboxed
 `srcdoc` frame so offline apps see an empty hostname. The raw endpoint
-retains the original bytes. Allow inline scripts in an opaque origin
+retains the original bytes. Set the wrapper base to `about:srcdoc` so fragment
+links scroll inside the document. Only allow the about scheme for base URLs. Allow inline scripts in an opaque origin
 with both iframe and response sandboxing. Direct navigation must retain the
 sandbox. Do not grant same-origin access, forms, popups or top navigation.
 Keep HTTPS images for compatibility. This is not offline isolation. Uploaded

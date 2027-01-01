@@ -86,6 +86,7 @@ describe("viewer routes", () => {
     expect(res.status).toBe(200);
     const policy = res.headers.get("content-security-policy");
     expect(policy).toContain("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline';");
+    expect(policy).toContain("base-uri about:;");
     expect(policy).not.toContain("allow-same-origin");
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
     expect(res.headers.get("cache-control")).toBe("private, no-store");

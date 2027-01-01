@@ -11,6 +11,7 @@ it("keeps quotes, entities and split UTF-8 inside the sandboxed document", async
     },
   });
   const page = await new Response(htmlPreview(source)).text();
+  expect(page).toContain('<base href="about:srcdoc">');
   expect(page).toContain('sandbox="allow-scripts"');
   expect(page).toContain('srcdoc="夜&amp;copy;&quot;>&lt;/iframe>&lt;script>1&lt;/script>"');
   expect(page.match(/<\/iframe>/g)).toHaveLength(1);

@@ -6,6 +6,7 @@ export function htmlPreview(body: ReadableStream<Uint8Array>) {
   return body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     start(controller) {
       controller.enqueue(encoder.encode(`<!doctype html><meta name="referrer" content="no-referrer">
+<base href="about:srcdoc">
 <style>iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
 <iframe sandbox="allow-scripts" title="HTML" referrerpolicy="no-referrer" srcdoc="`));
     },

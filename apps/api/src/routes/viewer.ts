@@ -222,7 +222,7 @@ viewerRoutes.get("/a/:id/render", async (c) => {
   headers.set(
     "content-security-policy",
     "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
-      "img-src data: blob: https:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+      "img-src data: blob: https:; font-src data:; media-src data: blob:; base-uri about:; form-action 'none'; frame-ancestors 'self'",
   );
   headers.set("referrer-policy", "no-referrer");
   headers.set("cache-control", "private, no-store");
