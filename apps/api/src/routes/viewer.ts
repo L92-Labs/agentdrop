@@ -1,3 +1,4 @@
+import { htmlPreview } from "../lib/html-preview";
 import { languageFor } from "../lib/i18n";
 import { Hono } from "hono";
 import { artifactUrls } from "../lib/device";
@@ -220,10 +221,13 @@ viewerRoutes.get("/a/:id/render", async (c) => {
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set(
     "content-security-policy",
-    "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:",
+    "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
+      "img-src data: blob: https:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
   );
+  headers.set("referrer-policy", "no-referrer");
+  headers.set("cache-control", "private, no-store");
   headers.set("x-content-type-options", "nosniff");
-  return new Response(obj.body, { headers });
+  return new Response(htmlPreview(obj.body), { headers });
 });
 
 viewerRoutes.get("/r/:id/:filename{.+}", async (c) => {
@@ -240,6 +244,12 @@ viewerRoutes.get("/r/:id/:filename{.+}", async (c) => {
   const headers = new Headers();
   headers.set("content-type", obj.httpMetadata?.contentType ?? art.mime);
   headers.set("etag", obj.httpEtag);
-  headers.set("cache-control", "public, max-age=3600");
+  if (art.mime === "text/html") {
+    headers.set("content-disposition", "attachment");
+    headers.set("content-security-policy", "sandbox; default-src 'none'");
+    headers.set("cache-control", "private, no-store");
+  } else {
+    headers.set("cache-control", "public, max-age=3600");
+  }
   return new Response(obj.body, { headers });
 });

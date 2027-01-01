@@ -92,7 +92,7 @@ export function mimeLabel(mime: string): string {
     video: "vid",
     audio: "aud",
     pdf: "pdf",
-    html: "htm",
+    html: "html",
     markdown: "md",
     text: "txt",
     file: "file",
@@ -298,17 +298,29 @@ function galleryCards(artifacts: DashboardArtifact[], lang: Language) {
   let remaining = 3_000_000;
   return artifacts.map(a => {
     const bytes = a.sizeBytes ?? 0;
-    const preview = mimeKind(a.mime) === "image" && !a.password_protected &&
+    const kind = mimeKind(a.mime);
+    const preview = (kind === "image" || kind === "html") && !a.password_protected &&
       bytes > 0 && bytes <= 1_500_000 && bytes <= remaining;
     if (preview) remaining -= bytes;
     return artifactCard(a, preview, lang);
   }).join("");
 }
 
-function thumbnail(a: DashboardArtifact, preview: boolean): string {
+function htmlFrame(url: string, title: string, thumbnail = false): string {
+  const attrs = thumbnail ? ' loading="lazy" tabindex="-1" inert' : "";
+  return `<iframe src="${esc(htmlRenderUrl(url))}" sandbox="allow-scripts" referrerpolicy="no-referrer" title="${esc(title)}"${attrs}></iframe>`;
+}
+
+function thumbnail(a: DashboardArtifact, preview: boolean, lang: Language): string {
   const type = mimeKind(a.mime);
   const label = fileExtLabel(a.filename);
   const tag = `<span class="ext">${esc(label === "file" ? mimeLabel(a.mime) : label)}</span>`;
+  if (type === "html" && !a.password_protected && a.sizeBytes) {
+    const frame = htmlFrame(a.url, a.title || a.filename, true);
+    if (preview) return frame + tag;
+    return `<template>${frame}</template><button type="button" class="btn btn-ghost"
+      onclick="this.replaceWith(this.previousElementSibling.content)">${translator(lang)("Load preview")}</button>${tag}`;
+  }
   if (preview) {
     return `<img src="${esc(a.raw_url)}" alt="" loading="lazy" decoding="async"/>${tag}`;
   }
@@ -373,7 +385,7 @@ function artifactCard(a: DashboardArtifact, preview: boolean, lang: Language): s
       </div>`
       : "";
   return `<article class="artifact-card" aria-labelledby="title-${esc(a.id)}">
-    <div class="artifact-thumb" aria-hidden="true">${thumbnail(a, preview)}</div>
+    <div class="artifact-thumb">${thumbnail(a, preview, lang)}</div>
     <div class="card-body">
       <h2 class="artifact-name" id="title-${esc(a.id)}" title="${esc(a.title || a.filename)}">${esc(a.title || a.filename)}</h2>
       <div class="card-file" title="${esc(a.filename)}">${esc(a.title ? a.filename : a.mime)}</div>
@@ -496,7 +508,7 @@ export function pageViewer(opts: {
   } else if (k === "pdf") {
     stage = `<iframe src="${esc(rawUrl)}" title="${esc(title)}"></iframe>`;
   } else if (k === "html") {
-    stage = `<iframe src="${esc(htmlRenderUrl(viewUrl))}" sandbox="" title="${esc(title)}"></iframe>`;
+    stage = htmlFrame(viewUrl, title);
   } else if (k === "markdown" && markdownHtml) {
     stage = markdownHtml;
   } else if (k === "text" || k === "markdown") {

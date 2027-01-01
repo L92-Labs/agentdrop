@@ -84,8 +84,15 @@ describe("viewer routes", () => {
 
     const res = await api(`/a/${id}/render`);
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
-    expect(await res.text()).toContain("<h1>hi</h1>");
+    const policy = res.headers.get("content-security-policy");
+    expect(policy).toContain("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline';");
+    expect(policy).not.toContain("allow-same-origin");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    const raw = await api(`/r/${id}/page.html`);
+    expect(raw.headers.get("content-disposition")).toBe("attachment");
+    expect(await raw.text()).toBe("<h1>hi</h1>");
+    expect(await res.text()).toContain('srcdoc="&lt;h1>hi&lt;/h1>"');
   });
 
   it("secret HTML viewer iframe points at /render?s=… and loads", async () => {

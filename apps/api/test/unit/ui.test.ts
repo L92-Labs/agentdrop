@@ -289,6 +289,21 @@ describe("ui", () => {
     expect(html.match(/class="av"/g)).toHaveLength(2);
   });
 
+  it("shares the image budget with isolated HTML previews and defers overflow", () => {
+    const page = { mime: "text/html", filename: "page.html", sizeBytes: 1_200_000 };
+    const html = pageDashboard("member@example.test", 0, [
+      artifact({ ...page, password_protected: true, url: "/locked" }),
+      artifact({ ...page, url: "/a/one?s=secret", visibility: "secret" }),
+      artifact({ sizeBytes: 1_500_000 }),
+      artifact({ ...page, url: "/a/two" }),
+    ]);
+    expect(html).not.toContain("/locked/render");
+    expect(html).toContain('src="/a/one/render?s=secret" sandbox="allow-scripts"');
+    expect(html).toContain('loading="lazy" tabindex="-1" inert');
+    expect(html).toContain('<template><iframe src="/a/two/render"');
+    expect(html).toContain("Load preview");
+  });
+
   it("bounds preview bytes and skips locked, oversized and unknown-size images", () => {
     const files = [1_500_001, undefined, 1_400_000, 1_500_000, 100_001, 100_000, 1].map((sizeBytes, i) =>
       artifact({ id: "art_" + i, sizeBytes, raw_url: "/preview/" + i }));
@@ -409,6 +424,7 @@ describe("ui", () => {
       expiresAt: new Date().toISOString(),
     });
     expect(html).toContain('iframe src="http://localhost/a/art_html/render?s=sec_abc"');
+    expect(html).toContain('sandbox="allow-scripts" referrerpolicy="no-referrer"');
     expect(html).not.toContain("?s=sec_abc/render");
   });
 

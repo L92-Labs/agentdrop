@@ -164,6 +164,7 @@ dialog .fields{grid-template-columns:1fr;gap:12px}
 .artifact-thumb{position:relative;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;border-bottom:1px solid var(--stroke);background:#e7eef9}
 .t-photo{position:absolute;inset:0;background:var(--ink)}
 .t-photo svg{width:100%;height:100%;display:block}
+.artifact-thumb iframe{position:absolute;inset:0;width:400%;height:400%;transform-origin:top left;transform:scale(.25);border:0;background:white;pointer-events:none}
 .artifact-thumb img{position:absolute;width:100%;height:100%;object-fit:contain}
 .ext{position:absolute;left:12px;bottom:10px;font:700 12px/1 var(--mono);padding:5px 8px;border-radius:7px;background:var(--cream);color:var(--ink);border:1px solid var(--stroke);text-transform:uppercase}
 .card-body{padding:18px 16px;min-width:0}
