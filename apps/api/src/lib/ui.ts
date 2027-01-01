@@ -92,7 +92,7 @@ export function mimeLabel(mime: string): string {
     video: "vid",
     audio: "aud",
     pdf: "pdf",
-    html: "htm",
+    html: "html",
     markdown: "md",
     text: "txt",
     file: "file",
@@ -298,17 +298,26 @@ function galleryCards(artifacts: DashboardArtifact[], lang: Language) {
   let remaining = 3_000_000;
   return artifacts.map(a => {
     const bytes = a.sizeBytes ?? 0;
-    const preview = mimeKind(a.mime) === "image" && !a.password_protected &&
+    const kind = mimeKind(a.mime);
+    const preview = kind === "image" && !a.password_protected &&
       bytes > 0 && bytes <= 1_500_000 && bytes <= remaining;
     if (preview) remaining -= bytes;
     return artifactCard(a, preview, lang);
   }).join("");
 }
 
+function htmlFrame(url: string, title: string, thumbnail = false): string {
+  const attrs = thumbnail ? ' tabindex="-1" inert' : "";
+  return `<iframe src="${esc(htmlRenderUrl(url))}" sandbox="allow-scripts" referrerpolicy="no-referrer" title="${esc(title)}"${attrs}></iframe>`;
+}
+
 function thumbnail(a: DashboardArtifact, preview: boolean): string {
   const type = mimeKind(a.mime);
   const label = fileExtLabel(a.filename);
   const tag = `<span class="ext">${esc(label === "file" ? mimeLabel(a.mime) : label)}</span>`;
+  if (type === "html" && !a.password_protected) {
+    return `<template data-html-preview>${htmlFrame(a.url, a.title || a.filename, true)}</template>${tag}`;
+  }
   if (preview) {
     return `<img src="${esc(a.raw_url)}" alt="" loading="lazy" decoding="async"/>${tag}`;
   }
@@ -496,7 +505,7 @@ export function pageViewer(opts: {
   } else if (k === "pdf") {
     stage = `<iframe src="${esc(rawUrl)}" title="${esc(title)}"></iframe>`;
   } else if (k === "html") {
-    stage = `<iframe src="${esc(htmlRenderUrl(viewUrl))}" sandbox="" title="${esc(title)}"></iframe>`;
+    stage = htmlFrame(viewUrl, title);
   } else if (k === "markdown" && markdownHtml) {
     stage = markdownHtml;
   } else if (k === "text" || k === "markdown") {

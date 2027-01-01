@@ -21,7 +21,7 @@ Use repeated `tag` form fields for direct uploads, or `"tags":["project=website"
 
 Settings accepts up to 200 lines such as `project=website` and `type=report 7d`. No lifetime means a suggestion only. The shortest matching lifetime wins. Linked devices may override a default within instance limits. Unlinked uploads cannot use tags to gain time. In hard-limit mode, longer uploads are capped and later extensions beyond the stored deadline return `retention_limit`. Rules affect new uploads. The approved-only setting restricts supplied values but does not require tags. Neither option is enabled by default.
 
-Long viewer titles expand in place. The viewer and other HTML pages use the same local fonts and controls as the dashboard. Raw files and sandboxed HTML renders retain their original content.
+Long viewer titles expand in place. The viewer and other HTML pages use the same local fonts and controls as the dashboard. Raw files retain their original bytes. HTML previews stream the document into a sandboxed `srcdoc` frame.
 
 The [self-hosting guide](SELF_HOSTING.md#run-with-docker-optional) describes running the API on Docker or directly with Node.js 24.
 
@@ -120,7 +120,7 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 |--------|------|-------|
 | `GET` | `/demo` | Interactive browser demo with a built-in sample and simulated expiry. Creates no artifact or share URL. |
 | `GET` | `/a/:id[?s=token]` | Viewer page (HTML). Use `/r/…` or `GET /api/v1/artifacts` for machine access. |
-| `GET` | `/a/:id/render[?s=token]` | HTML artifacts, served in a sandboxed iframe |
+| `GET` | `/a/:id/render[?s=token]` | HTML in a sandbox with inline JavaScript and CSS, embedded fonts and media, and embedded or HTTPS images. External scripts, fetch and origin storage are blocked. Raw HTML downloads as an attachment. |
 | `GET` | `/r/:id/:filename[?s=token]` | Raw bytes from R2 |
 | `POST` | `/a/:id/unlock` | Form field `password`. Sets an unlock cookie. |
 
@@ -138,7 +138,7 @@ To abort an upload, send `DELETE /api/v1/artifacts/multipart/:uploadId`.
 
 On Cloudflare Access deployments, the header shows Log out beside the signed-in account on Artifacts, Settings and Users.
 
-The browser restores the relevant list position after gallery changes and reports failures inline. The gallery loads at most 3,000,000 bytes of original images per page, up to 1,500,000 per preview. Other cards show an illustration. Opening a file still loads its original content.
+The browser restores the relevant list position after gallery changes and reports failures inline. The gallery automatically loads up to 3,000,000 bytes of original images per page, up to 1,500,000 per preview, excluding subresources. HTML previews load automatically when visible, regardless of size. Scrolling them out of view unloads them. Returning starts a fresh preview. Password-protected files show an illustration. Opening a file still loads its original content.
 
 The dashboard lists active artifacts for the signed-in account, 24 per page.
 Use `q` for a literal substring of the title or filename (up to 200 characters,

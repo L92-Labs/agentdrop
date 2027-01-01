@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [SemVer](https://semver.org
 
 ## Unreleased
 
+- Preview self-contained HTML apps in the gallery and interact with them in the viewer. Raw HTML links download the original file.
+
 - Home shows the current file size and retention limits in one compact summary. Open the info button for tag expiry rules. Public pages and the workspace share API, skill and repository links.
 
 - Copy the agent setup prompt directly from Home or expand it to read the instructions.

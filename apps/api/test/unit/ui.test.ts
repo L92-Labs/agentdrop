@@ -278,7 +278,7 @@ describe("ui", () => {
     const html = pageDashboard("member@example.test", 0, [
       artifact({ password_protected: true }),
       ...["text/html", "application/pdf", "text/markdown", "audio/mpeg", "video/mp4"].map(
-        (mime, i) => artifact({ id: "art_" + i, mime }),
+        (mime, i) => artifact({ id: "art_" + i, mime, password_protected: mime === "text/html" }),
       ),
     ]);
     expect(html).not.toContain('<img src=');
@@ -287,6 +287,25 @@ describe("ui", () => {
     expect(html).toContain('class="t-doc pdf"');
     expect(html).toContain('class="t-doc markdown"');
     expect(html.match(/class="av"/g)).toHaveLength(2);
+  });
+
+  it("mounts unlocked HTML only in view, independent of image budget", () => {
+    const page = { mime: "text/html", filename: "page.html", sizeBytes: 1_200_000 };
+    const html = pageDashboard("member@example.test", 0, [
+      artifact({ ...page, password_protected: true, url: "/locked" }),
+      artifact({ ...page, url: "/a/one?s=secret", visibility: "secret" }),
+      artifact({ sizeBytes: 1_500_000 }),
+      artifact({ ...page, url: "/a/two", sizeBytes: 5_000_000 }),
+      artifact({ sizeBytes: 1_500_000, raw_url: "/last.png" }),
+    ]);
+    expect(html).not.toContain("/locked/render");
+    expect(html).toContain('src="/a/one/render?s=secret" sandbox="allow-scripts"');
+    expect(html).toContain('tabindex="-1" inert');
+    expect(html).toContain('<template data-html-preview><iframe src="/a/two/render"');
+    expect(html).toContain('<img src="/last.png"');
+    expect(html).toContain("new IntersectionObserver");
+    expect(html).toContain("if (!isIntersecting) frame?.remove()");
+    expect(html).not.toContain("Load preview");
   });
 
   it("bounds preview bytes and skips locked, oversized and unknown-size images", () => {
@@ -409,6 +428,7 @@ describe("ui", () => {
       expiresAt: new Date().toISOString(),
     });
     expect(html).toContain('iframe src="http://localhost/a/art_html/render?s=sec_abc"');
+    expect(html).toContain('sandbox="allow-scripts" referrerpolicy="no-referrer"');
     expect(html).not.toContain("?s=sec_abc/render");
   });
 
